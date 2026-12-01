@@ -24,7 +24,7 @@ function game() {
     requestMedic: noop, queueCrimeScene: noop, reportCrash: noop,
     spawnResponse: (c, x, z) => { c.alive = true; c.ai = 'response'; c.response = { x, z }; return true; },
     aimingAt: () => true, poolSpark: {},
-    sfx: { thud: noop, scream: noop, chirp: noop, buzz: noop },
+    sfx: { thud: noop, scream: noop, chirp: noop, buzz: noop, beep: noop },
     R: (a, b) => (a + b) / 2, RI: (a) => a,
     wrap: (a) => Math.atan2(Math.sin(a), Math.cos(a)),
     clearLine: () => true,
