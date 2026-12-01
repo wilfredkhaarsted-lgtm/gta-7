@@ -27,8 +27,11 @@ function setup() {
     S: { state: 'play', noLock: true },
     P: { x: 16, y: 0, z: 21.6, car: null, aim: true },
     stranger: { x: 14, y: 0, z: 21.6 },
-    strangerDestination: { x: 100, z: -130 },
-    destinationMarker: { visible: false },
+    strangerDestination: { x: 100, z: -130, site: { x: 100, z: -116 },
+      building: { x: 100, z: -122, w: 14, d: 16, side: -1 }, bundle: { visible: false } },
+    destinationMarker: { visible: false, position: { set() {} } },
+    groundAt: () => 0.25,
+    clearLine: () => true,
     settings: { volume: 0.6 },
     document: {
       pointerLockElement: null,
@@ -48,7 +51,7 @@ function setup() {
   const last = source.indexOf('function stealEvidence()', first);
   assert.ok(first >= 0 && last > first);
   vm.runInContext(source.slice(first, last) +
-    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateStrangerDestination}', ctx);
+    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateStrangerDestination,nearDynamiteSite,placeDynamite}', ctx);
   return ctx;
 }
 
@@ -80,6 +83,8 @@ test('conversation opens with voice and offers two replies', () => {
   assert.equal(g.elements.strangerVoice.  src, 'assets/stranger-3.mp3');
   assert.equal(g.S.destination, g.strangerDestination);
   assert.equal(g.destinationMarker.visible, true);
+  assert.equal(g.S.hasDynamite, true);
+  assert.equal(g.S.strangerMission, 'travel');
   assert.equal(g.elements['dialogue-choices'].children.length, 1);
   g.api.closeStrangerDialogue();
   assert.equal(g.S.state, 'play');
@@ -92,20 +97,36 @@ test('second reply plays its matching voice clip', () => {
   g.elements['dialogue-choices'].children[1].handler();
   assert.equal(g.elements.strangerVoice.  src, 'assets/stranger-2.mp3');
   assert.equal(g.S.destination, undefined);
+  assert.equal(g.S.hasDynamite, undefined);
   assert.equal(g.destinationMarker.visible, false);
 });
 
-test('destination stays active until the player reaches it on foot or in a car', () => {
-  for (const inCar of [false, true]) {
-    const g = setup();
-    g.api.openStrangerDialogue();
-    g.api.answerStranger(0);
-    g.api.updateStrangerDestination();
-    assert.equal(g.destinationMarker.visible, true);
-    if (inCar) g.P.car = { ...g.strangerDestination };
-    else Object.assign(g.P, g.strangerDestination);
-    g.api.updateStrangerDestination();
-    assert.equal(g.S.destination, null);
-    assert.equal(g.destinationMarker.visible, false);
-  }
+test('mission guides the player inside and allows one dynamite placement at the site', () => {
+  const g = setup();
+  g.api.openStrangerDialogue();
+  g.api.answerStranger(0);
+  g.api.closeStrangerDialogue();
+  g.api.placeDynamite();
+  assert.equal(g.S.strangerMission, 'travel');
+  Object.assign(g.P, { x: 100, z: -129 });
+  g.P.car = {};
+  g.api.updateStrangerDestination();
+  assert.equal(g.S.strangerMission, 'travel');
+  g.P.car = null;
+  g.api.updateStrangerDestination();
+  assert.equal(g.S.strangerMission, 'inside');
+  assert.equal(g.S.destination, g.strangerDestination.site);
+  g.api.placeDynamite();
+  assert.equal(g.S.hasDynamite, true);
+  Object.assign(g.P, g.strangerDestination.site);
+  g.api.placeDynamite();
+  assert.equal(g.S.strangerMission, 'placed');
+  assert.equal(g.S.hasDynamite, false);
+  assert.equal(g.S.destination, null);
+  assert.equal(g.destinationMarker.visible, false);
+  assert.equal(g.strangerDestination.bundle.visible, true);
+  Object.assign(g.P, { x: 14, z: 21.6 });
+  g.api.openStrangerDialogue();
+  g.api.answerStranger(0);
+  assert.equal(g.S.hasDynamite, false);
 });
