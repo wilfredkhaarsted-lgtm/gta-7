@@ -50,6 +50,12 @@ function setup() {
   return ctx;
 }
 
+test('dialogue markup includes the elements updated by its interaction code', () => {
+  for (const id of ['dialogue', 'dialogue-text', 'dialogue-hint', 'dialogue-choices', 'strangerVoice']) {
+    assert.match(source, new RegExp(`id="${id}"`));
+  }
+});
+
 test('stranger interaction is limited to nearby players on foot', () => {
   const g = setup();
   assert.equal(g.api.nearStranger(), true);
