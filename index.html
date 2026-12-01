@@ -598,8 +598,8 @@ function retarget(e){e.bi=clamp(Math.round((e.x+112)/56),0,4);e.bj=clamp(Math.ro
 function spawnCiv(e,far){for(let k=0;k<30;k++){const bi=RI(0,4),bj=RI(0,4),sx=pick([-1,1]),sz=pick([-1,1]),x=bc(bi)+sx*19,z=bc(bj)+sz*19,d=Math.hypot(x-P.x,z-P.z);
  if(d<(far?50:14)||(far&&d>130))continue;placeHuman(e,x,z);e.bi=bi;e.bj=bj;e.sx=sx;e.sz=sz;e.speed=R(1.3,2);e.yaw=R(0,6.28);newTarget(e);return}}
 for(let i=0;i<30;i++){const e=mkHuman('civ',civLooks[0]());civs.push(e);spawnCiv(e,false)}
-const stranger={x:14,z:21.6,y:groundAt(14,21.6),g:makeHuman({shirt:0x26374a,pants:0x1b2028,skin:0xc68a60,hat:'cap'})};
-scene.add(stranger.g);stranger.g.position.set(stranger.x,stranger.y,stranger.z);stranger.g.rotation.y=-Math.PI/2;
+const stranger={x:14,z:21.6,y:groundAt(14,21.6),H:makeHuman({shirt:0x26374a,pants:0x1b2028,skin:0xc68a60,hat:'cap'})};
+scene.add(stranger.H.g);stranger.H.g.position.set(stranger.x,stranger.y,stranger.z);stranger.H.g.rotation.y=-Math.PI/2;
 for(const s of stores)if(s.clerk){s.cx=s.clerk.x;s.cz=s.clerk.z}
 
 // ---------- updates ----------
