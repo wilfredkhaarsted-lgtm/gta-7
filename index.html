@@ -1271,16 +1271,6 @@ function lockFailed(){if(!S.noLock)toast('Mouse capture unavailable — allow it
 function reLock(){try{const p=$('gl').requestPointerLock();if(p&&p.catch)p.catch(lockFailed)}catch(e){lockFailed()}}
 function startPlay(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').style.display='none';S.state='play';reLock()}
 $('startbtn').addEventListener('click',startPlay);
-// Intro check: START unlocks only after ~60 FPS stays smooth for 2 seconds
-(()=>{const btn=$('startbtn');let t0=0,prev=0,smoothSince=0,ready=false;
- btn.disabled=true;btn.textContent='CHECKING PERFORMANCE…';
- function check(now){if(ready||S.state!=='menu')return;requestAnimationFrame(check);
-  if(!t0)t0=now;if(prev){const ms=now-prev,fps=1000/ms;
-   if(now-t0<1500){}else if(fps>=55){if(!smoothSince)smoothSince=now;const p=Math.min(1,(now-smoothSince)/2000);btn.textContent='OPTIMIZING… '+Math.floor(p*100)+'%';
-    if(p>=1){ready=true;btn.disabled=false;btn.textContent='START GAME'}}
-   else{smoothSince=0;btn.textContent='WAITING FOR SMOOTH FPS… ('+Math.round(fps)+')'}}
-  prev=now}
- if(typeof requestAnimationFrame==='function')requestAnimationFrame(check)})();
 $('settingsbtn').addEventListener('click',()=>{const p=$('settingspanel');p.style.display=p.style.display==='block'?'none':'block';$('controlspanel').style.display='none'});
 $('controlsbtn').addEventListener('click',()=>{const p=$('controlspanel');p.style.display=p.style.display==='block'?'none':'block';$('settingspanel').style.display='none'});
 $('volume').addEventListener('input',e=>{settings.volume=Number(e.target.value)/100;if(master)master.gain.value=settings.volume});
