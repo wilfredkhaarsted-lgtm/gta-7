@@ -27,7 +27,7 @@ test('plane keeps moving around the city during day and night', () => {
 
 test('M opens a square city map, clears input and closes without losing play state', () => {
   const draws = [], noop = () => {}, context2d = {
-    fillRect: (...args) => draws.push(args), beginPath: noop, arc: noop, fill: noop,
+    fillRect(...args) { draws.push({ args, color: this.fillStyle }); }, beginPath: noop, arc: noop, fill: noop,
   };
   const canvas = { width: 600, height: 600, getContext: () => context2d };
   const overlay = { style: {} }, doc = { pointerLockElement: {}, exitPointerLock() { this.pointerLockElement = null; } };
@@ -48,6 +48,7 @@ test('M opens a square city map, clears input and closes without losing play sta
   assert.equal(ctx.M.l, false);
   assert.equal(ctx.P.aim, false);
   assert.ok(draws.length > 10);
+  assert.equal(draws.some(draw => draw.color === '#ff45df'), false);
   assert.equal(doc.pointerLockElement, null);
   key('KeyM');
   assert.equal(ctx.S.state, 'play');
@@ -56,6 +57,10 @@ test('M opens a square city map, clears input and closes without losing play sta
   key('KeyM');
   key('Escape');
   assert.equal(ctx.S.state, 'play');
+  ctx.S.destination = { x: 100, z: -130 };
+  key('KeyM');
+  assert.ok(draws.some(draw => draw.color === '#ff45df'));
+  key('KeyM');
 });
 
 test('the initial day-cycle time is in daylight', () => {

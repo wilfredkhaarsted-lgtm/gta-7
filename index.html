@@ -14,6 +14,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stars.flash b{animation:fl .5s infinite alternate}@keyframes fl{to{color:#ff3030}}
 #wep{margin-top:6px;font:bold 22px Impact,Arial}
 #prompt{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font:bold 20px Arial;text-shadow:2px 2px 0 #000;background:#0008;padding:6px 14px;border-radius:6px;display:none}
+#navigation{position:absolute;left:18px;bottom:250px;color:#ff65e5;font:bold 16px Arial;text-shadow:2px 2px 0 #000}
 #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);font:bold 24px Impact,Arial;text-shadow:2px 2px 0 #000;color:#ffe27a;opacity:0;transition:opacity .3s}
 #speed{position:absolute;right:24px;bottom:24px;font:bold 36px Impact,Arial;text-shadow:2px 2px 0 #000}#radio{position:absolute;right:24px;bottom:70px;font:bold 15px Arial;color:#8cf;text-shadow:1px 1px 0 #000}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #fff9;border-radius:50%;display:none}#cross:after{content:"";position:absolute;left:10px;top:10px;width:2px;height:2px;background:#fff;box-shadow:0 0 0 1px #fff}
@@ -48,7 +49,7 @@ table{margin:10px auto;text-align:left;font-size:15px;color:#dde}td{padding:2px 
  <div id="tr"><div id="cash">$0</div><div id="stars"></div><div id="wep"></div></div>
  <div id="bars"><div class="bar"><i id="hpb"></i></div><div class="bar arm"><i id="arb"></i></div></div>
  <canvas id="radar" width="190" height="190"></canvas>
- <div id="prompt"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
+ <div id="prompt"></div><div id="navigation"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
 </div>
 <div id="menu" class="ov"><h1>LOS SANTIAGO</h1><p style="font-size:20px">Open World Crime Sandbox</p>
 <div class="actions"><button id="startbtn">START GAME</button><button id="settingsbtn">SETTINGS</button><button id="controlsbtn">CONTROLS</button></div>
@@ -78,7 +79,7 @@ table{margin:10px auto;text-align:left;font-size:15px;color:#dde}td{padding:2px 
 </div></div>
 <div id="dead" class="ov"><h1 id="dt">WASTED</h1><p id="dsub"></p><button id="resp">RESPAWN (Enter)</button></div>
 <div id="citymap" class="ov"><h1>CITY MAP</h1><canvas id="mapcanvas" width="600" height="600" aria-label="City map"></canvas>
-<p>White: you &nbsp; Dark blue: police &nbsp; Green: store &nbsp; Orange: ATM &nbsp; Cyan: jewelry &nbsp; Purple: stranger &nbsp; Red: guns &nbsp; Yellow: spray</p>
+<p>White: you &nbsp; Dark blue: police &nbsp; Green: store &nbsp; Orange: ATM &nbsp; Cyan: jewelry &nbsp; Purple: stranger &nbsp; Pink: destination &nbsp; Red: guns &nbsp; Yellow: spray</p>
 <button id="mapclose">Close map (M / Esc)</button></div>
 <div id="shop" class="ov"><h1 style="font-size:46px;color:#ff5a4a">AMMU-NATION</h1><p id="shopcash"></p>
 <div class="it" data-k="1"><span>[1] Pistol + 60 rounds</span><b>$400</b></div>
@@ -369,14 +370,17 @@ for(let i=slots.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[slots[i],slot
 const specials=new Map(),station={x:bc(2)-10,z:bc(2)};const stationSlot='2,2,-1,-1',stationExtraSlot='2,2,-1,1';for(let i=slots.length-1;i>=0;i--)if(slots[i].i===2&&slots[i].j===2&&slots[i].sx===-1)slots.splice(i,1);const kinds=['spray',...Array(8).fill('mart'),...Array(6).fill('jewel')];
 kinds.forEach((k,n)=>{const s=slots[n];specials.set(s.i+','+s.j+','+s.sx+','+s.sz,k)});
 specials.set('2,2,1,1','ammu');
-const pickups=[];
+const pickups=[];let strangerDestination=null;
 for(let i=0;i<5;i++)for(let j=0;j<5;j++){const cx=bc(i),cz=bc(j);
  for(const sx of [-1,1])for(const sz of [-1,1]){const key=i+','+j+','+sx+','+sz,qx=cx+sx*10,qz=cz+sz*10,sp=specials.get(key);
   if(key===stationSlot){buildStation(station)}
   else if(key===stationExtraSlot)continue;
   else if(sp){let fx=0,fz=0;if(sp==='ammu')fz=1;else if(rng()<.5)fx=sx;else fz=sz;buildShop(sp,qx,qz,fx,fz)}
-  else{const w=11+rng()*5,d=11+rng()*5,h=14+Math.pow(rng(),1.6)*76;building(qx+(rng()-.5)*1.5,qz+(rng()-.5)*1.5,w,d,h,bMats[Math.floor(rng()*6)])}}
+  else{const w=11+rng()*5,d=11+rng()*5,h=14+Math.pow(rng(),1.6)*76,bx=qx+(rng()-.5)*1.5,bz=qz+(rng()-.5)*1.5;building(bx,bz,w,d,h,bMats[Math.floor(rng()*6)]);
+   if(i===4&&!strangerDestination)strangerDestination={x:bx,z:cz+sz*23}}}
  const dm=MT(0x1f5a3a);for(const sgn of [-1,1]){const zz=cz+sgn*(6+rng()*8);mk(BX(1.8,1.2,1),dm,cx+.4,.85,zz,scene);addBox(cx+.4,zz,1.8,1,1.45)}}
+const destinationMarker=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.12,24),new THREE.MeshBasicMaterial({color:0xff45df,transparent:true,opacity:.8}));
+destinationMarker.position.set(strangerDestination.x,groundAt(strangerDestination.x,strangerDestination.z)+.1,strangerDestination.z);destinationMarker.visible=false;scene.add(destinationMarker);
 // lamps & hydrants (instanced)
 const lampData=[],hydData=[];
 for(let i=0;i<5;i++)for(let j=0;j<5;j++){const cx=bc(i),cz=bc(j);for(const [lx,lz] of [[19,19],[-19,19],[19,-19],[-19,-19],[19,0],[-19,0],[0,19],[0,-19]])lampData.push({x:cx+lx,z:cz+lz,st:0,a:0,dx:0,dz:1});
@@ -892,9 +896,11 @@ function openStrangerDialogue(){if(S.state!=='play'||!nearStranger())return;S.st
  setStrangerChoices([{label:'Yes',run:()=>answerStranger(0)},{label:'No',run:()=>answerStranger(1)}]);
  if(document.pointerLockElement)document.exitPointerLock();playStrangerVoice(0)}
 function answerStranger(choice){if(S.state!=='dialogue'||choice<0||choice>1)return;$('dialogue-text').textContent=choice===0?'Yes.':'No.';playStrangerVoice(choice===0?2:1);
+ if(choice===0){S.destination=strangerDestination;destinationMarker.visible=true;toast('Follow the pink marker to the building')}
  $('dialogue-hint').textContent='Press 1 or Esc to end the conversation.';
  setStrangerChoices([{label:'End conversation',run:closeStrangerDialogue}])}
 function closeStrangerDialogue(){if(S.state!=='dialogue')return;$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
+function updateStrangerDestination(){if(S.destination&&Math.hypot((P.car?P.car.x:P.x)-S.destination.x,(P.car?P.car.z:P.z)-S.destination.z)<3){S.destination=null;destinationMarker.visible=false;toast('You reached the building')}}
 function stealEvidence(){if(!nearEvidence())return;const e=station.evidence;e.taken=true;e.mesh.visible=false;S.cash+=e.value;addHeat(1.5,2);toast('Evidence stolen: +$'+e.value)}
 function openShop(){S.state='shop';P.aim=false;$('shop').style.display='flex';$('shopcash').textContent='Cash: $'+Math.floor(S.cash);if(document.pointerLockElement)document.exitPointerLock()}
 function closeShop(){if(S.state!=='shop')return;$('shop').style.display='none';S.state='play';if(!S.noLock)reLock()}
@@ -928,6 +934,7 @@ function drawCityMap(){const canvas=$('mapcanvas'),ctx=canvas.getContext('2d'),s
  for(const s of stores)mark(s.x,s.z,{mart:'#3be06a',jewel:'#4de6ff',ammu:'#ff4a3a',spray:'#ffd23c'}[s.type],4);
  for(const a of atms)mark(a.x,a.z,'#ffb866',3);
  mark(station.x,station.z,'#fff',6);mark(station.x,station.z,'#142d80',4);
+ if(S.destination)mark(S.destination.x,S.destination.z,'#ff45df',6);
  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(coord(P.x),coord(P.z),5,0,Math.PI*2);ctx.fill()}
 function openCityMap(){S.state='map';P.aim=false;M.l=M.r=M.lc=false;for(const k in K)K[k]=false;drawCityMap();$('citymap').style.display='flex';if(document.pointerLockElement)document.exitPointerLock()}
 function closeCityMap(){if(S.state!=='map')return;$('citymap').style.display='none';for(const k in K)K[k]=false;S.state='play';if(!S.noLock)reLock()}
@@ -945,8 +952,10 @@ function drawRadar(){const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw),s=95/75,a=s*cy,
  for(const t of strips)if(t.on)blip(px,pz,t.x,t.z,'#ff9900',3,true);
  blip(px,pz,stranger.x,stranger.z,'#bb68ff',4,true);
  blip(px,pz,station.x,station.z,'#fff',5,true);blip(px,pz,station.x,station.z,'#142d80',4,true);
+ if(S.destination)blip(px,pz,S.destination.x,S.destination.z,'#ff45df',6,true);
  rc.restore();rc.fillStyle='#fff';rc.beginPath();rc.moveTo(95,86);rc.lineTo(101,102);rc.lineTo(95,98);rc.lineTo(89,102);rc.fill()}
 function updateHud(){
+ const target=S.destination;$('navigation').textContent=target?'Pink marker: '+Math.round(Math.hypot((P.car?P.car.x:P.x)-target.x,(P.car?P.car.z:P.z)-target.z))+' m':'';
  $('hpb').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('arb').style.width=clamp(P.armor,0,100)+'%';$('cash').textContent='$'+Math.floor(S.cash).toLocaleString('en-US');
  const st=stars();let h='';for(let i=0;i<5;i++)h+=i<st?'<b>★</b>':'★';if(h!==lastStars){lastStars=h;$('stars').innerHTML=h}$('stars').className=S.lost&&st>0?'lost':(st>0&&S.copNear?'flash':'');
  const w=WEP[P.wep],ws=w.ic+' '+w.n+(w.max?' '+P.ammo[P.wep]:'');if(ws!==lastWep){lastWep=ws;$('wep').textContent=ws}
@@ -1254,6 +1263,7 @@ function audioFrame(){if(!AC)return;const t=AC.currentTime;let best=1e9;
 function step(dt){S.t+=dt;
  updatePlane(S.t);
  updatePlayer(dt);updateHumans(dt);updateCars(dt);
+ updateStrangerDestination();
  for(const c of cars)if(c.doorT>0&&c!==P.car&&!(P.jack&&P.jack.c===c))c.doorT=Math.max(0,c.doorT-dt*.8);
  updateStores(dt);updateAtms(dt);updatePickups(dt);updateProps(dt);manageCops(dt);updateEmergency(dt);
  part2(dt);
