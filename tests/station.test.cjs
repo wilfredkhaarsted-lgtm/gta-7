@@ -50,10 +50,11 @@ test('F handles cars while E handles interactions and fists remain available', (
   const first = source.indexOf("addEventListener('keydown'");
   const last = source.indexOf("addEventListener('keyup'", first);
   assert.ok(first >= 0 && last > first);
-  let handler, entered = 0, exited = 0, interactions = 0;
+  let handler, entered = 0, exited = 0, interactions = 0, talks = 0, strangerNearby = true;
   const P = { dead: false, car: null, jack: null, wep: 0, owned: [1, 0, 0, 0] };
   const ctx = { P, S: { state: 'play' }, K: {}, toast() {},
     addEventListener(name, fn) { if (name === 'keydown') handler = fn; },
+    nearStranger: () => strangerNearby, openStrangerDialogue: () => { talks++; },
     nearEvidence: () => true, stealEvidence: () => { interactions++; },
     nearAmmu: () => false, tryEnter: () => { entered++; P.car = {}; },
     exitCar: () => { exited++; P.car = null; } };
@@ -62,6 +63,10 @@ test('F handles cars while E handles interactions and fists remain available', (
   const key = code => handler({ code, repeat: false, preventDefault() {} });
   key('Digit1');
   assert.equal(P.wep, 0);
+  key('KeyE');
+  assert.equal(talks, 1);
+  assert.equal(interactions, 0);
+  strangerNearby = false;
   key('KeyE');
   assert.equal(interactions, 1);
   assert.equal(entered, 0);
