@@ -75,7 +75,7 @@ test('conversation opens with voice and offers two replies', () => {
   assert.equal(g.elements['dialogue-choices'].children.length, 2);
 
   g.elements['dialogue-choices'].children[0].handler();
-  assert.equal(g.elements.strangerVoice.src, 'assets/stranger-2.mp3');
+  assert.equal(g.elements.strangerVoice.  src, 'assets/stranger-3.mp3');
   assert.equal(g.elements['dialogue-choices'].children.length, 1);
   g.api.closeStrangerDialogue();
   assert.equal(g.S.state, 'play');
@@ -86,5 +86,5 @@ test('second reply plays its matching voice clip', () => {
   const g = setup();
   g.api.openStrangerDialogue();
   g.elements['dialogue-choices'].children[1].handler();
-  assert.equal(g.elements.strangerVoice.src, 'assets/stranger-3.mp3');
+  assert.equal(g.elements.strangerVoice.  src, 'assets/stranger-2.mp3');
 });

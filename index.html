@@ -889,9 +889,9 @@ function playStrangerVoice(index){const voice=$('strangerVoice');voice.pause();v
 function setStrangerChoices(choices){const root=$('dialogue-choices');root.replaceChildren();choices.forEach((choice,index)=>{const button=document.createElement('button');button.textContent=(index+1)+'. '+choice.label;button.addEventListener('click',choice.run);root.appendChild(button)})}
 function openStrangerDialogue(){if(S.state!=='play'||!nearStranger())return;S.state='dialogue';P.aim=false;$('dialogue-text').textContent='The man turns to you and begins speaking.';$('dialogue').style.display='flex';
  $('dialogue-hint').textContent='Choose a reply with the mouse or press 1 / 2. Press Esc to leave.';
- setStrangerChoices([{label:'Ask him what is going on.',run:()=>answerStranger(0)},{label:'Tell him you have to go.',run:()=>answerStranger(1)}]);
+ setStrangerChoices([{label:'Yes',run:()=>answerStranger(0)},{label:'No',run:()=>answerStranger(1)}]);
  if(document.pointerLockElement)document.exitPointerLock();playStrangerVoice(0)}
-function answerStranger(choice){if(S.state!=='dialogue'||choice<0||choice>1)return;$('dialogue-text').textContent=choice===0?'You ask him what is going on.':'You tell him you have to go.';playStrangerVoice(choice+1);
+function answerStranger(choice){if(S.state!=='dialogue'||choice<0||choice>1)return;$('dialogue-text').textContent=choice===0?'Yes.':'No.';playStrangerVoice(choice===0?2:1);
  $('dialogue-hint').textContent='Press 1 or Esc to end the conversation.';
  setStrangerChoices([{label:'End conversation',run:closeStrangerDialogue}])}
 function closeStrangerDialogue(){if(S.state!=='dialogue')return;$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
@@ -989,7 +989,7 @@ function commit(){const p=S.pend;if(p){applyHeat(p.v,p.cap);S.pend=null}
 function dispatch(x,z,n){queueCrimeScene(x,z);
  let assigned=responseCars.filter(c=>c.alive&&(c.ai==='response'||c.ai==='scene')&&c.response&&Math.hypot(c.response.x-x,c.response.z-z)<9).length;
  for(const c of responseCars){if(assigned>=n)break;if(c.alive)continue;if(spawnResponse(c,x,z))assigned++}}
-function camAlert(cm){if(cm.alert>0)return;cm.alert=6;sfx.buzz();const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z;toast('📹 CCTV spotted you — police dispatched!');dispatch(x,z,1);S.dsp={x,z,t:40}}
+function camAlert(cm){if(cm.alert>0)return;cm.alert=6;sfx.buzz();sfx.beep(1);const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z;toast('📹 CCTV spotted you — police dispatched!');dispatch(x,z,1);S.dsp={x,z,t:40}}
 function witnessTick(dt){
  if(S.state!=='play'||P.dead)return;
  const pp=S.pend;if(pp){pp.ttl-=dt;if(pp.ttl<=0)S.pend=null}
@@ -1072,7 +1072,7 @@ mkCam(station.x-6.5,4.35,station.z+14,Math.PI/2,.15).station=true;
 function camsUpdate(dt){for(const m of cams){
  if(m.dead){m.head.rotation.x=Math.min(1.2,m.head.rotation.x+dt*3);continue}
  m.yaw=m.base+Math.sin(S.t*m.sp+m.ph)*m.amp;m.head.rotation.y=m.yaw;
- if(m.alert>0){m.alert-=dt;m.led.color.setHex(Math.sin(S.t*14)>0?0xff2020:0x550000)}else m.led.color.setHex(0x30ff60)}}
+ if(m.alert>0){m.alert-=dt;const bp=Math.floor(S.t*4);if(bp!==m.bp){m.bp=bp;if(Math.hypot(P.x-m.x,P.z-m.z)<70)sfx.beep(1)}m.led.color.setHex(Math.sin(S.t*14)>0?0xff2020:0x550000)}else m.led.color.setHex(0x30ff60)}}
 function shootCam(m){if(m.dead)return;m.dead=true;m.alert=0;m.led.color.setHex(0x111111);for(let i=0;i<14;i++)emit(poolSpark,m.x,m.y,m.z,R(-3,3),R(0,4),R(-3,3),.6);sfx.pop();toast('Camera destroyed')}
 
 // ---- vision cones ----
