@@ -75,7 +75,7 @@ table{margin:10px auto;text-align:left;font-size:15px;color:#dde}td{padding:2px 
 <p>Police close roads at serious crash scenes after arriving. Traffic stops until the investigation ends.</p>
 <p>Punch a store's cash register several times to break it open and grab the cash.</p>
 <p>Press E at an ATM and stay nearby for five seconds to rob it. Its alarm calls police.</p>
-<p>Say yes to the stranger to receive dynamite. Follow the pink marker into the building and press E in the room at the end to place it.</p>
+<p>Say yes to the stranger to receive dynamite. Follow the pink marker to the building, open the room at the end with E, then press E to place it.</p>
 <p>Day and night each last 10 minutes while you play.</p>
 </div></div>
 <div id="dead" class="ov"><h1 id="dt">WASTED</h1><p id="dsub"></p><button id="resp">RESPAWN (Enter)</button></div>
@@ -365,29 +365,32 @@ function buildStation(s){const g=new THREE.Group(),wall=MT(0x31445b),floor=MT(0x
  mk(BX(.15,.55,.15),dark,0,1.6,0,heli);mk(BX(7,.08,.18),dark,0,1.9,0,heli);mk(BX(.18,.08,7),dark,0,1.9,0,heli);
  const evidence=new THREE.Group();evidence.position.set(-4,.35,14);g.add(evidence);mk(BX(1.4,.8,.8),MT(0x99753b),0,.4,0,evidence);mk(BX(1.1,.08,.3),MT(0xffd23c),0,.82,0,evidence);
  s.evidence={x:s.x-4,z:s.z+14,value:5000,mesh:evidence,taken:false}}
-function buildStrangerBuilding(x,z,w,d,side){const g=new THREE.Group();g.position.set(x,.25,z);scene.add(g);
+function buildStrangerBuilding(x,z,w,d,h,side,mat){building(x,z,w,d,Math.max(48,h),mat);
+ const ix=500,iz=0,g=new THREE.Group();g.position.set(ix,0,iz);scene.add(g);
  const wall=MT(0x777e89),floor=MT(0x555b63),door=MT(0x624936),trim=MT(0x292d32),light=new THREE.MeshBasicMaterial({color:0xffe6a0});
- const part=(lx,lz,pw,pd,h,mat)=>{mk(BX(pw,h,pd),mat,lx,h/2,lz*side,g);addBox(x+lx,z+lz*side,pw,pd,h+.25)};
- mk(BX(w,.16,d),floor,0,.08,0,g);
- part(-w/2,0,.3,d,4.5,wall);part(w/2,0,.3,d,4.5,wall);part(0,-d/2,w,.3,4.5,wall);
- const gap=2.4,front=(w-gap)/2;for(const s of [-1,1])part(s*(gap/2+front/2),d/2,front,.3,4.5,wall);
- mk(BX(w,.5,d),wall,0,4.75,0,g);
- const end=-d/2+3.4,hallLength=d-3.4;
+ const part=(lx,lz,pw,pd,ph,material)=>{const mesh=mk(BX(pw,ph,pd),material,lx,ph/2,lz,g);addBox(ix+lx,iz+lz,pw,pd,ph);return {mesh,box:boxes[boxes.length-1]}};
+ mk(BX(20,.12,28),floor,0,-.06,-4,g);mk(BX(20,.4,28),wall,0,4.7,-4,g);
+ part(-10,-4,.3,28,4.5,wall);part(10,-4,.3,28,4.5,wall);part(0,-18,20,.3,4.5,wall);part(0,10,20,.3,4.5,wall);
  for(const s of [-1,1]){
-  part(s*1.9,(d/2+end)/2,.25,hallLength,4.5,wall);
-  for(const f of [.25,.55,.85]){const lz=end+hallLength*f;
-   mk(BX(.08,2.4,1.15),door,s*1.75,1.2,lz*side,g);
-   mk(BX(.09,.12,.12),light,s*1.70,1.2,(lz+.4)*side,g)}
-  for(const f of [.4,.7])part(s*(w/4+.95),end+hallLength*f,(w-3.8)/2,.25,4.5,wall);
-  part(s*(w/4+.95),end,(w-3.8)/2,.25,4.5,wall)}
- const doorGap=2.4,divider=(3.8-doorGap)/2;
- for(const s of [-1,1])part(s*(doorGap/2+divider/2),end,divider,.25,4.5,wall);
- for(const lz of [end-1,end+1,d/2-1]){mk(BX(1,.08,.6),light,0,4.38,lz*side,g);
-  const lamp=new THREE.PointLight(0xffe6bd,35,12);lamp.position.set(0,3.8,lz*side);g.add(lamp)}
- const bundle=new THREE.Group();bundle.position.set(0,.27,(-d/2+1.5)*side);g.add(bundle);
+  part(s*2,1,.25,18,4.5,wall);
+  for(const lz of [-5,0,5]){mk(BX(.08,2.4,1.2),door,s*1.86,1.2,lz,g);mk(BX(.09,.12,.12),light,s*1.8,1.2,lz+.4,g)}
+  for(const lz of [-2.5,2.5])part(s*6,lz,8,.25,4.5,wall);
+  part(s*5.6,-8,8.8,.25,4.5,wall)}
+ const doorPivot=new THREE.Group();doorPivot.position.set(-1.2,0,-8);g.add(doorPivot);
+ mk(BX(2.4,2.6,.18),door,1.2,1.3,0,doorPivot);mk(BX(.12,.12,.25),light,2.05,1.2,0,doorPivot);
+ const doorBox={x0:ix-1.2,x1:ix+1.2,z0:iz-8.1,z1:iz-7.9,h:2.6};boxes.push(doorBox);
+ for(const lz of [-14,-5,6]){mk(BX(1,.08,.6),light,0,4.38,lz,g);
+  const lamp=new THREE.PointLight(0xffe6bd,55,16);lamp.position.set(0,3.8,lz);g.add(lamp)}
+ const bed=MT(0x8c6549),linen=MT(0xe4e5e6),pillow=MT(0xffffff),cabinet=MT(0xc5b7a3),screen=MT(0x101722),steel=MT(0x555c60);
+ mk(BX(3.2,.45,4.2),bed,-6.8,.3,-14.5,g);mk(BX(3,.45,4),linen,-6.8,.75,-14.5,g);mk(BX(1.3,.22,.7),pillow,-6.8,1.08,-16,g);
+ mk(BX(3,.35,.3),trim,0,2.2,-17.8,g);mk(BX(2.8,1.6,.12),screen,0,2.3,-17.6,g);
+ mk(BX(2.2,1.5,.9),cabinet,8.7,.75,-12,g);mk(BX(2.2,.12,1),steel,8.7,1.56,-12,g);
+ mk(BX(2.2,1.5,.9),cabinet,8.7,.75,-14.4,g);mk(BX(2.2,.12,1),steel,8.7,1.56,-14.4,g);
+ mk(BX(1.7,2.5,.9),linen,8.9,1.25,-16.5,g);mk(BX(.15,1.2,.12),trim,8,1.35,-16.5,g);
+ const bundle=new THREE.Group();bundle.position.set(0,.1,-13);g.add(bundle);
  for(const dx of [-.25,0,.25])mk(new THREE.CylinderGeometry(.11,.11,.65,8).rotateZ(Math.PI/2),MT(0xbf3030),dx,.12,0,bundle);
  mk(BX(.12,.24,.68),trim,0,.12,0,bundle);bundle.visible=false;
- return {x,z:z+side*(d/2+3),site:{x,z:z+side*(-d/2+1.5)},building:{x,z,w,d,side},bundle}}
+ return {x,z:z+side*(d/2+3),entry:{x:ix,z:7},exit:{x:ix,z:8.5},door:{x:ix,z:-8,pivot:doorPivot,box:doorBox,open:false},site:{x:ix,z:-13},bundle}}
 // shops
 const slots=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++)for(const sx of [-1,1])for(const sz of [-1,1])if(!(i===2&&j===2&&sx===1&&sz===1))slots.push({i,j,sx,sz});
 for(let i=slots.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[slots[i],slots[k]]=[slots[k],slots[i]]}
@@ -401,7 +404,7 @@ for(let i=0;i<5;i++)for(let j=0;j<5;j++){const cx=bc(i),cz=bc(j);
   else if(key===stationExtraSlot)continue;
   else if(sp){let fx=0,fz=0;if(sp==='ammu')fz=1;else if(rng()<.5)fx=sx;else fz=sz;buildShop(sp,qx,qz,fx,fz)}
   else{const w=11+rng()*5,d=11+rng()*5,h=14+Math.pow(rng(),1.6)*76,bx=qx+(rng()-.5)*1.5,bz=qz+(rng()-.5)*1.5,mat=bMats[Math.floor(rng()*6)];
-   if(i===4&&!strangerDestination)strangerDestination=buildStrangerBuilding(bx,bz,w,d,sz);else building(bx,bz,w,d,h,mat)}}
+   if(i===4&&!strangerDestination)strangerDestination=buildStrangerBuilding(bx,bz,w,d,h,sz,mat);else building(bx,bz,w,d,h,mat)}}
  const dm=MT(0x1f5a3a);for(const sgn of [-1,1]){const zz=cz+sgn*(6+rng()*8);mk(BX(1.8,1.2,1),dm,cx+.4,.85,zz,scene);addBox(cx+.4,zz,1.8,1,1.45)}}
 const destinationMarker=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.12,24),new THREE.MeshBasicMaterial({color:0xff45df,transparent:true,opacity:.8}));
 destinationMarker.position.set(strangerDestination.x,groundAt(strangerDestination.x,strangerDestination.z)+.1,strangerDestination.z);destinationMarker.visible=false;scene.add(destinationMarker);
@@ -498,6 +501,7 @@ function hurtPlayer(d,src,quiet){if(P.dead||S.state==='dead')return;if(src==='co
 function die(arrested=false){P.dead=true;if(!arrested)P.hp=0;S.state='dead';const bust=arrested||(S.byCop&&stars()>0);$('dt').textContent=bust?'BUSTED':'WASTED';$('dsub').textContent=arrested?'You were arrested. You lose 10% of your cash.':bust?'The cops got you. You lose 10% of your cash.':'You died. You lose 10% of your cash.';
  $('dead').style.display='flex';S.dying=true;if(document.pointerLockElement)document.exitPointerLock();S.dying=false;P.aim=false;radioTick(false)}
 function respawn(){P.dead=false;P.medical=false;P.medicalCall=null;P.hp=P.max;P.armor=0;S.cash=Math.floor(S.cash*.9);clearWanted();S.dsp=null;S.byCop=false;for(const s of stores)s.report=null;for(const e of civs)e.report=null;if(P.car){P.car.ai='parked';P.car.doorT=0;P.car=null}
+ if(S.strangerInterior){S.strangerInterior=false;if(S.strangerMission==='inside'){S.destination=strangerDestination;destinationMarker.position.set(strangerDestination.x,groundAt(strangerDestination.x,strangerDestination.z)+.1,strangerDestination.z);destinationMarker.visible=true}}
  clearCops();P.x=10;P.z=19.5;P.y=.25;P.vx=P.vz=0;P.face=Math.PI;P.yaw=0;P.h.g.visible=true;P.h.g.scale.setScalar(1);P.h.body.rotation.set(0,0,0);P.jack=null;
  $('dead').style.display='none';S.state='play';if(!S.noLock)$('gl').requestPointerLock()}
 
@@ -859,8 +863,8 @@ function meleeHit(){const w=WEP[P.wep],fx=Math.sin(P.face),fz=Math.cos(P.face);l
 function nearestCar(){let best=null,bd=3.6;for(const c of cars){if(!c.alive||c===P.car||c.y<-50)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd&&Math.abs(c.y-P.y)<1.3){bd=d;best=c}}return best}
 function enterCar(c){P.car=c;if(!c.stolen&&(c.kind==='cop'||c.kind==='swat'||c.kind==='block'))policeCarCrime();c.wasP=true;if(c!==startCar)c.stolen=true;c.ai='player';c.imm=false;c.driver=null;c.thr=c.brake=0;c.inn.add(P.h.g);const g=P.h.g;g.position.set(.45,.1,-.12);g.rotation.set(0,0,0);g.scale.setScalar(.72);P.h.body.position.y=.9;pose(P.h,0,0,'sit');
  P.h.pistol.visible=P.h.smg.visible=P.h.bat.visible=false;P.aim=false;P.vx=P.vz=P.kx=P.kz=0;P.x=c.x;P.z=c.z}
-function exitCar(force){const c=P.car;if(!c||P.sprayT>0)return;if(c.sp>9&&!c.burning&&!force){toast('Slow down first!');return}
- if(c.sp>9)hurtPlayer((c.sp-9)*1.5,null,true);
+function exitCar(force,safe=false){const c=P.car;if(!c||P.sprayT>0)return;if(c.sp>9&&!c.burning&&!force){toast('Slow down first!');return}
+ if(c.sp>9&&!safe)hurtPlayer((c.sp-9)*1.5,null,true);
  const sx=Math.cos(c.h),sz=-Math.sin(c.h);_p.x=c.x+sx*2.1;_p.z=c.z+sz*2.1;collide(_p,.4,c.y);P.x=_p.x;P.z=_p.z;P.y=groundAt(P.x,P.z);P.vx=P.vz=P.kx=P.kz=P.vy=0;
  scene.add(P.h.g);P.h.g.scale.setScalar(1);P.h.body.position.y=.9;P.face=Math.atan2(sx,sz);c.ai='parked';c.thr=0;c.steer=0;c.hb=false;c.doorT=1;P.car=null;radioTick(false)}
 function tryEnter(){const c=nearestCar();if(!c)return;if(c.hp<=0){toast('That car is wrecked');return}
@@ -924,9 +928,20 @@ function answerStranger(choice){if(S.state!=='dialogue'||choice<0||choice>1)retu
  $('dialogue-hint').textContent='Press 1 or Esc to end the conversation.';
  setStrangerChoices([{label:'End conversation',run:closeStrangerDialogue}])}
 function closeStrangerDialogue(){if(S.state!=='dialogue')return;$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
-function updateStrangerDestination(){if(S.strangerMission!=='travel'||P.car)return;const b=strangerDestination.building,lz=(P.z-b.z)*b.side;
- if(Math.abs(P.x-b.x)<1.5&&lz<b.d/2-.4&&lz>-b.d/2){S.strangerMission='inside';S.destination=strangerDestination.site;destinationMarker.position.set(S.destination.x,groundAt(S.destination.x,S.destination.z)+.1,S.destination.z);toast('Go to the room at the end and place the dynamite')}}
-function nearDynamiteSite(){const site=strangerDestination.site;return S.state==='play'&&S.strangerMission==='inside'&&S.hasDynamite&&!P.car&&Math.abs(P.y-groundAt(site.x,site.z))<1.5&&Math.hypot(P.x-site.x,P.z-site.z)<1.5&&clearLine(P.x,P.z,site.x,site.z,1.2)}
+function teleportStrangerPlayer(point){P.x=point.x;P.z=point.z;P.y=groundAt(P.x,P.z);P.vx=P.vz=P.vy=P.kx=P.kz=0;P.h.g.position.set(P.x,P.y,P.z);for(const k in K)K[k]=false}
+function updateStrangerDestination(){if(!S.strangerMission||S.strangerInterior||P.dead)return;const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,d=Math.hypot(x-strangerDestination.x,z-strangerDestination.z);
+ if(S.strangerEntranceLocked){if(d>4)S.strangerEntranceLocked=false;return}
+ if(d>=2.5||P.jack||P.sprayT>0)return;
+ if(P.car)exitCar(true,true);
+ S.strangerInterior=true;if(S.strangerMission==='travel')S.strangerMission='inside';
+ teleportStrangerPlayer(strangerDestination.entry);P.yaw=0;
+ if(S.strangerMission==='inside'){S.destination=strangerDestination.site;destinationMarker.position.set(S.destination.x,groundAt(S.destination.x,S.destination.z)+.1,S.destination.z);destinationMarker.visible=true;toast('Open the door at the end of the hall')}
+ else toast('You entered the building')}
+function nearStrangerDoor(){const door=strangerDestination.door;return S.state==='play'&&S.strangerInterior&&!door.open&&!P.car&&Math.hypot(P.x-door.x,P.z-door.z)<2}
+function openStrangerDoor(){if(!nearStrangerDoor())return;const door=strangerDestination.door;door.open=true;door.pivot.rotation.y=Math.PI/2;const i=boxes.indexOf(door.box);if(i>=0)boxes.splice(i,1);toast('Enter the room')}
+function nearStrangerExit(){const exit=strangerDestination.exit;return S.state==='play'&&S.strangerInterior&&!P.car&&Math.hypot(P.x-exit.x,P.z-exit.z)<1.6}
+function leaveStrangerBuilding(){if(!nearStrangerExit())return;S.strangerInterior=false;S.strangerEntranceLocked=true;teleportStrangerPlayer(strangerDestination);if(S.strangerMission==='inside'){S.destination=strangerDestination;destinationMarker.position.set(S.destination.x,groundAt(S.destination.x,S.destination.z)+.1,S.destination.z);destinationMarker.visible=true}toast('You left the building')}
+function nearDynamiteSite(){const site=strangerDestination.site;return S.state==='play'&&S.strangerInterior&&S.strangerMission==='inside'&&S.hasDynamite&&!P.car&&Math.abs(P.y-groundAt(site.x,site.z))<1.5&&Math.hypot(P.x-site.x,P.z-site.z)<1.5&&clearLine(P.x,P.z,site.x,site.z,1.2)}
 function placeDynamite(){if(!nearDynamiteSite())return;S.hasDynamite=false;S.strangerMission='placed';S.destination=null;destinationMarker.visible=false;strangerDestination.bundle.visible=true;toast('Dynamite placed')}
 function stealEvidence(){if(!nearEvidence())return;const e=station.evidence;e.taken=true;e.mesh.visible=false;S.cash+=e.value;addHeat(1.5,2);toast('Evidence stolen: +$'+e.value)}
 function openShop(){S.state='shop';P.aim=false;$('shop').style.display='flex';$('shopcash').textContent='Cash: $'+Math.floor(S.cash);if(document.pointerLockElement)document.exitPointerLock()}
@@ -961,8 +976,8 @@ function drawCityMap(){const canvas=$('mapcanvas'),ctx=canvas.getContext('2d'),s
  for(const s of stores)mark(s.x,s.z,{mart:'#3be06a',jewel:'#4de6ff',ammu:'#ff4a3a',spray:'#ffd23c'}[s.type],4);
  for(const a of atms)mark(a.x,a.z,'#ffb866',3);
  mark(station.x,station.z,'#fff',6);mark(station.x,station.z,'#142d80',4);
- if(S.destination)mark(S.destination.x,S.destination.z,'#ff45df',6);
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(coord(P.x),coord(P.z),5,0,Math.PI*2);ctx.fill()}
+ if(S.destination){const target=S.strangerInterior?strangerDestination:S.destination;mark(target.x,target.z,'#ff45df',6)}
+ const mapPlayer=S.strangerInterior?strangerDestination:P;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(coord(mapPlayer.x),coord(mapPlayer.z),5,0,Math.PI*2);ctx.fill()}
 function openCityMap(){S.state='map';P.aim=false;M.l=M.r=M.lc=false;for(const k in K)K[k]=false;drawCityMap();$('citymap').style.display='flex';if(document.pointerLockElement)document.exitPointerLock()}
 function closeCityMap(){if(S.state!=='map')return;$('citymap').style.display='none';for(const k in K)K[k]=false;S.state='play';if(!S.noLock)reLock()}
 $('mapclose').addEventListener('click',closeCityMap);
@@ -982,7 +997,7 @@ function drawRadar(){const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw),s=95/75,a=s*cy,
  if(S.destination)blip(px,pz,S.destination.x,S.destination.z,'#ff45df',6,true);
  rc.restore();rc.fillStyle='#fff';rc.beginPath();rc.moveTo(95,86);rc.lineTo(101,102);rc.lineTo(95,98);rc.lineTo(89,102);rc.fill()}
 function updateHud(){
- const target=S.destination;$('navigation').textContent=target?'Pink marker: '+Math.round(Math.hypot((P.car?P.car.x:P.x)-target.x,(P.car?P.car.z:P.z)-target.z))+' m':'';
+ const target=S.destination;$('radar').style.display=S.strangerInterior?'none':'block';$('navigation').textContent=S.strangerInterior?(target?'Find the room and place the dynamite':'E at the entrance to leave'):(target?'Pink marker: '+Math.round(Math.hypot((P.car?P.car.x:P.x)-target.x,(P.car?P.car.z:P.z)-target.z))+' m':'');
  $('hpb').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('arb').style.width=clamp(P.armor,0,100)+'%';$('cash').textContent='$'+Math.floor(S.cash).toLocaleString('en-US');
  const st=stars();let h='';for(let i=0;i<5;i++)h+=i<st?'<b>★</b>':'★';if(h!==lastStars){lastStars=h;$('stars').innerHTML=h}$('stars').className=S.lost&&st>0?'lost':(st>0&&S.copNear?'flash':'');
  const w=WEP[P.wep],ws=w.ic+' '+w.n+(w.max?' '+P.ammo[P.wep]:'');if(ws!==lastWep){lastWep=ws;$('wep').textContent=ws}
@@ -991,6 +1006,8 @@ function updateHud(){
  if(S.state==='play'&&!P.dead&&!P.jack){
   if(P.car)pr=P.sprayT>0?'':'F: Exit vehicle';
   else if(nearDynamiteSite())pr='E: Place dynamite';
+  else if(nearStrangerDoor())pr='E: Open the room';
+  else if(nearStrangerExit())pr='E: Leave the building';
   else if(nearStranger())pr='E: Talk to the man';
   else if(nearEvidence())pr='E: Steal police evidence ($5,000)';
   else if(nearAmmu())pr=ammu().cordon?'Store closed for investigation':'E: Ammu-Nation';
@@ -1329,7 +1346,7 @@ addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','Ar
  if(S.state!=='play'||P.dead)return;
  if(e.code==='KeyM'){openCityMap();return}
  if(e.code==='KeyF'){if(P.jack)return;if(P.car)exitCar();else tryEnter()}
- else if(e.code==='KeyE'){if(P.jack||P.car)return;if(nearDynamiteSite())placeDynamite();else if(nearStranger())openStrangerDialogue();else if(nearEvidence())stealEvidence();else if(nearAmmu()){if(ammu().cordon)toast('Store closed for police investigation');else openShop()}else{const a=nearAtm();if(a)startAtmRobbery(a)}}
+ else if(e.code==='KeyE'){if(P.jack||P.car)return;if(nearDynamiteSite())placeDynamite();else if(nearStrangerDoor())openStrangerDoor();else if(nearStrangerExit())leaveStrangerBuilding();else if(nearStranger())openStrangerDialogue();else if(nearEvidence())stealEvidence();else if(nearAmmu()){if(ammu().cordon)toast('Store closed for police investigation');else openShop()}else{const a=nearAtm();if(a)startAtmRobbery(a)}}
  else if(e.code==='KeyR'){if(P.car){S.radio=(S.radio+1)%4;if(!AC)initAudio();if(S.radio)toast('♪ '+ST[S.radio-1].n,1500);else radioTick(false)}}
  else if(!P.car&&!P.jack&&e.code.startsWith('Digit')){const n=+e.code.slice(5);
   if(n===1){if(P.wep===1||!P.owned[1])P.wep=0;else P.wep=1}else if(n===2||n===3){if(P.owned[n])P.wep=n;else toast('You don\'t own that weapon — visit Ammu-Nation')}}});

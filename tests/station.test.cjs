@@ -55,6 +55,7 @@ test('F handles cars while E handles interactions and fists remain available', (
   const ctx = { P, S: { state: 'play' }, K: {}, toast() {},
     addEventListener(name, fn) { if (name === 'keydown') handler = fn; },
     nearDynamiteSite: () => false,
+    nearStrangerDoor: () => false, nearStrangerExit: () => false,
     nearStranger: () => strangerNearby, openStrangerDialogue: () => { talks++; },
     nearEvidence: () => true, stealEvidence: () => { interactions++; },
     nearAmmu: () => false, tryEnter: () => { entered++; P.car = {}; },

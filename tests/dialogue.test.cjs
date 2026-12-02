@@ -25,13 +25,17 @@ function setup() {
   const ctx = {
     Math,
     S: { state: 'play', noLock: true },
-    P: { x: 16, y: 0, z: 21.6, car: null, aim: true },
+    P: { x: 16, y: 0, z: 21.6, car: null, aim: true, h: { g: { position: { set() {} } } } },
+    K: {},
+    boxes: [],
     stranger: { x: 14, y: 0, z: 21.6 },
-    strangerDestination: { x: 100, z: -130, site: { x: 100, z: -116 },
-      building: { x: 100, z: -122, w: 14, d: 16, side: -1 }, bundle: { visible: false } },
+    strangerDestination: { x: 100, z: -130, entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
+      door: { x: 500, z: -8, open: false, pivot: { rotation: {} }, box: {} },
+      site: { x: 500, z: -13 }, bundle: { visible: false } },
     destinationMarker: { visible: false, position: { set() {} } },
     groundAt: () => 0.25,
     clearLine: () => true,
+    exitCar() { ctx.P.car = null; },
     settings: { volume: 0.6 },
     document: {
       pointerLockElement: null,
@@ -51,7 +55,7 @@ function setup() {
   const last = source.indexOf('function stealEvidence()', first);
   assert.ok(first >= 0 && last > first);
   vm.runInContext(source.slice(first, last) +
-    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateStrangerDestination,nearDynamiteSite,placeDynamite}', ctx);
+    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateStrangerDestination,nearStrangerDoor,openStrangerDoor,nearStrangerExit,leaveStrangerBuilding,nearDynamiteSite,placeDynamite}', ctx);
   return ctx;
 }
 
@@ -64,7 +68,7 @@ test('dialogue markup includes the elements updated by its interaction code', ()
 test('stranger interaction is limited to nearby players on foot', () => {
   const g = setup();
   assert.equal(g.api.nearStranger(), true);
-  g.P.car = {};
+  g.P.car = { x: 100, z: -130 };
   assert.equal(g.api.nearStranger(), false);
   g.P.car = null;
   g.P.x = 40;
@@ -101,23 +105,28 @@ test('second reply plays its matching voice clip', () => {
   assert.equal(g.destinationMarker.visible, false);
 });
 
-test('mission guides the player inside and allows one dynamite placement at the site', () => {
+test('arrival teleports the player inside, opens the room and allows one placement', () => {
   const g = setup();
   g.api.openStrangerDialogue();
   g.api.answerStranger(0);
   g.api.closeStrangerDialogue();
   g.api.placeDynamite();
   assert.equal(g.S.strangerMission, 'travel');
-  Object.assign(g.P, { x: 100, z: -129 });
-  g.P.car = {};
+  Object.assign(g.P, { x: 100, z: -130 });
+  g.P.car = { x: 100, z: -130 };
   g.api.updateStrangerDestination();
-  assert.equal(g.S.strangerMission, 'travel');
-  g.P.car = null;
-  g.api.updateStrangerDestination();
+  assert.equal(g.P.car, null);
   assert.equal(g.S.strangerMission, 'inside');
+  assert.equal(g.S.strangerInterior, true);
+  assert.equal(g.P.x, g.strangerDestination.entry.x);
   assert.equal(g.S.destination, g.strangerDestination.site);
   g.api.placeDynamite();
   assert.equal(g.S.hasDynamite, true);
+  Object.assign(g.P, { x: 500, z: -7 });
+  g.boxes.push(g.strangerDestination.door.box);
+  g.api.openStrangerDoor();
+  assert.equal(g.strangerDestination.door.open, true);
+  assert.equal(g.boxes.length, 0);
   Object.assign(g.P, g.strangerDestination.site);
   g.api.placeDynamite();
   assert.equal(g.S.strangerMission, 'placed');
@@ -129,4 +138,24 @@ test('mission guides the player inside and allows one dynamite placement at the 
   g.api.openStrangerDialogue();
   g.api.answerStranger(0);
   assert.equal(g.S.hasDynamite, false);
+});
+
+test('leaving the interior does not immediately teleport the player back inside', () => {
+  const g = setup();
+  g.api.openStrangerDialogue();
+  g.api.answerStranger(0);
+  g.api.closeStrangerDialogue();
+  Object.assign(g.P, { x: 100, z: -130 });
+  g.api.updateStrangerDestination();
+  Object.assign(g.P, g.strangerDestination.exit);
+  g.api.leaveStrangerBuilding();
+  assert.equal(g.S.strangerInterior, false);
+  assert.equal(g.S.destination, g.strangerDestination);
+  g.api.updateStrangerDestination();
+  assert.equal(g.S.strangerInterior, false);
+  g.P.x += 5;
+  g.api.updateStrangerDestination();
+  g.P.x -= 5;
+  g.api.updateStrangerDestination();
+  assert.equal(g.S.strangerInterior, true);
 });
