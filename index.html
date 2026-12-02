@@ -14,6 +14,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stars.flash b{animation:fl .5s infinite alternate}@keyframes fl{to{color:#ff3030}}
 #wep{margin-top:6px;font:bold 22px Impact,Arial}
 #prompt{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font:bold 20px Arial;text-shadow:2px 2px 0 #000;background:#0008;padding:6px 14px;border-radius:6px;display:none}
+#fuse{position:absolute;left:50%;top:120px;transform:translateX(-50%);color:#ff3b30;font:900 34px Impact,Arial;text-shadow:2px 2px 0 #000;letter-spacing:2px;white-space:nowrap}
+#cutbars{display:none;position:fixed;inset:0;box-sizing:border-box;border-top:12vh solid #000;border-bottom:12vh solid #000;pointer-events:none;z-index:4}
+#cutbars span{position:absolute;right:18px;bottom:-9vh;color:#9da9b8;font:13px Arial}
 #navigation{position:absolute;left:18px;bottom:250px;color:#ff65e5;font:bold 16px Arial;text-shadow:2px 2px 0 #000}
 #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);font:bold 24px Impact,Arial;text-shadow:2px 2px 0 #000;color:#ffe27a;opacity:0;transition:opacity .3s}
 #speed{position:absolute;right:24px;bottom:24px;font:bold 36px Impact,Arial;text-shadow:2px 2px 0 #000}#radio{position:absolute;right:24px;bottom:70px;font:bold 15px Arial;color:#8cf;text-shadow:1px 1px 0 #000}
@@ -49,7 +52,7 @@ table{margin:10px auto;text-align:left;font-size:15px;color:#dde}td{padding:2px 
  <div id="tr"><div id="cash">$0</div><div id="stars"></div><div id="wep"></div></div>
  <div id="bars"><div class="bar"><i id="hpb"></i></div><div class="bar arm"><i id="arb"></i></div></div>
  <canvas id="radar" width="190" height="190"></canvas>
- <div id="prompt"></div><div id="navigation"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
+ <div id="prompt"></div><div id="fuse"></div><div id="cutbars"><span>Space / Esc: skip</span></div><div id="navigation"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
 </div>
 <div id="menu" class="ov"><h1>LOS SANTIAGO</h1><p style="font-size:20px">Open World Crime Sandbox</p>
 <div class="actions"><button id="startbtn">START GAME</button><button id="settingsbtn">SETTINGS</button><button id="controlsbtn">CONTROLS</button></div>
@@ -378,6 +381,7 @@ function buildStrangerBuilding(x,z,w,d,h,side,mat){building(x,z,w,d,Math.max(48,
   part(s*5.6,-8,8.8,.25,4.5,wall)}
  const doorPivot=new THREE.Group();doorPivot.position.set(-1.2,0,-8);g.add(doorPivot);
  mk(BX(2.4,2.6,.18),door,1.2,1.3,0,doorPivot);mk(BX(.12,.12,.25),light,2.05,1.2,0,doorPivot);
+ mk(BX(2.4,1.9,.25),wall,0,3.55,-8,g);
  const doorBox={x0:ix-1.2,x1:ix+1.2,z0:iz-8.1,z1:iz-7.9,h:2.6};boxes.push(doorBox);
  for(const lz of [-14,-5,6]){mk(BX(1,.08,.6),light,0,4.38,lz,g);
   const lamp=new THREE.PointLight(0xffe6bd,55,16);lamp.position.set(0,3.8,lz);g.add(lamp)}
@@ -390,7 +394,7 @@ function buildStrangerBuilding(x,z,w,d,h,side,mat){building(x,z,w,d,Math.max(48,
  const bundle=new THREE.Group();bundle.position.set(0,.1,-13);g.add(bundle);
  for(const dx of [-.25,0,.25])mk(new THREE.CylinderGeometry(.11,.11,.65,8).rotateZ(Math.PI/2),MT(0xbf3030),dx,.12,0,bundle);
  mk(BX(.12,.24,.68),trim,0,.12,0,bundle);bundle.visible=false;
- return {x,z:z+side*(d/2+3),entry:{x:ix,z:7},exit:{x:ix,z:8.5},door:{x:ix,z:-8,pivot:doorPivot,box:doorBox,open:false},site:{x:ix,z:-13},bundle}}
+ return {x,z:z+side*(d/2+3),cx:x,cz:z,bh:Math.max(48,h),entry:{x:ix,z:7},exit:{x:ix,z:8.5},door:{x:ix,z:-8,pivot:doorPivot,box:doorBox,open:false},site:{x:ix,z:-13},bundle}}
 // shops
 const slots=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++)for(const sx of [-1,1])for(const sz of [-1,1])if(!(i===2&&j===2&&sx===1&&sz===1))slots.push({i,j,sx,sz});
 for(let i=slots.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[slots[i],slots[k]]=[slots[k],slots[i]]}
@@ -922,14 +926,19 @@ function setStrangerChoices(choices){const root=$('dialogue-choices');root.repla
 function openStrangerDialogue(){if(S.state!=='play'||!nearStranger())return;S.state='dialogue';P.aim=false;$('dialogue-text').textContent='The man turns to you and begins speaking.';$('dialogue').style.display='flex';
  $('dialogue-hint').textContent='Choose a reply with the mouse or press 1 / 2. Press Esc to leave.';
  setStrangerChoices([{label:'Yes',run:()=>answerStranger(0)},{label:'No',run:()=>answerStranger(1)}]);
- if(document.pointerLockElement)document.exitPointerLock();playStrangerVoice(0)}
-function answerStranger(choice){if(S.state!=='dialogue'||choice<0||choice>1)return;$('dialogue-text').textContent=choice===0?'Yes.':'No.';playStrangerVoice(choice===0?2:1);
+ if(document.pointerLockElement)document.exitPointerLock();playStrangerVoice(0);
+ S.cut=0;S.cutYaw=Math.atan2(P.x-stranger.x,P.z-stranger.z);$('dialogue').style.display='none';$('cutbars').style.display='block'}
+function endStrangerCutscene(){if(S.cut==null)return;S.cut=null;$('cutbars').style.display='none';if(S.state==='dialogue')$('dialogue').style.display='flex'}
+function cutsceneCamera(){const t=S.cut,k=Math.min(1,t/CUT_LEN),e=k*k*(3-2*k),a=S.cutYaw+1.3-1.9*e,r=7-4.6*e,hy=stranger.y+2.6-.9*e;
+ camera.position.set(stranger.x+Math.sin(a)*r,hy,stranger.z+Math.cos(a)*r);camera.lookAt(stranger.x,stranger.y+1.6,stranger.z);
+ const f=58-24*e;if(Math.abs(camera.fov-f)>.05){camera.fov=f;camera.updateProjectionMatrix()}}
+function answerStranger(choice){if(S.state!=='dialogue'||S.cut!=null||choice<0||choice>1)return;$('dialogue-text').textContent=choice===0?'Yes.':'No.';playStrangerVoice(choice===0?2:1);
  if(choice===0&&!S.strangerMission){S.strangerMission='travel';S.hasDynamite=true;S.destination=strangerDestination;destinationMarker.visible=true;toast('Dynamite received! Follow the pink marker')}
  $('dialogue-hint').textContent='Press 1 or Esc to end the conversation.';
  setStrangerChoices([{label:'End conversation',run:closeStrangerDialogue}])}
-function closeStrangerDialogue(){if(S.state!=='dialogue')return;$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
+function closeStrangerDialogue(){if(S.state!=='dialogue')return;S.cut=null;$('cutbars').style.display='none';$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
 function teleportStrangerPlayer(point){P.x=point.x;P.z=point.z;P.y=groundAt(P.x,P.z);P.vx=P.vz=P.vy=P.kx=P.kz=0;P.h.g.position.set(P.x,P.y,P.z);for(const k in K)K[k]=false}
-function updateStrangerDestination(){if(!S.strangerMission||S.strangerInterior||P.dead)return;const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,d=Math.hypot(x-strangerDestination.x,z-strangerDestination.z);
+function updateStrangerDestination(){if(!S.strangerMission||S.strangerMission==='done'||S.strangerInterior||P.dead)return;const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,d=Math.hypot(x-strangerDestination.x,z-strangerDestination.z);
  if(S.strangerEntranceLocked){if(d>4)S.strangerEntranceLocked=false;return}
  if(d>=2.5||P.jack||P.sprayT>0)return;
  if(P.car)exitCar(true,true);
@@ -942,7 +951,19 @@ function openStrangerDoor(){if(!nearStrangerDoor())return;const door=strangerDes
 function nearStrangerExit(){const exit=strangerDestination.exit;return S.state==='play'&&S.strangerInterior&&!P.car&&Math.hypot(P.x-exit.x,P.z-exit.z)<1.6}
 function leaveStrangerBuilding(){if(!nearStrangerExit())return;S.strangerInterior=false;S.strangerEntranceLocked=true;teleportStrangerPlayer(strangerDestination);if(S.strangerMission==='inside'){S.destination=strangerDestination;destinationMarker.position.set(S.destination.x,groundAt(S.destination.x,S.destination.z)+.1,S.destination.z);destinationMarker.visible=true}toast('You left the building')}
 function nearDynamiteSite(){const site=strangerDestination.site;return S.state==='play'&&S.strangerInterior&&S.strangerMission==='inside'&&S.hasDynamite&&!P.car&&Math.abs(P.y-groundAt(site.x,site.z))<1.5&&Math.hypot(P.x-site.x,P.z-site.z)<1.5&&clearLine(P.x,P.z,site.x,site.z,1.2)}
-function placeDynamite(){if(!nearDynamiteSite())return;S.hasDynamite=false;S.strangerMission='placed';S.destination=null;destinationMarker.visible=false;strangerDestination.bundle.visible=true;toast('Dynamite placed')}
+function placeDynamite(){if(!nearDynamiteSite())return;S.hasDynamite=false;S.strangerMission='placed';S.destination=null;destinationMarker.visible=false;strangerDestination.bundle.visible=true;S.fuse=20;S.fuseBeep=21;toast('Dynamite placed! 20 seconds - get out!')}
+function updateDynamiteFuse(dt){if(!(S.fuse>0))return;S.fuse-=dt;
+ const s=Math.ceil(Math.max(0,S.fuse));if(s<S.fuseBeep){S.fuseBeep=s;try{tone(s<=5?1400:1000,s<=5?1400:1000,.09,'square',.25)}catch(e){}}
+ if(S.fuse>0)return;S.fuse=0;S.strangerMission='done';const b=strangerDestination;
+ if(S.strangerInterior){for(let i=0;i<60;i++)emit(poolFire,b.site.x+R(-2,2),R(.2,2.5),b.site.z+R(-2,2),R(-8,8),R(2,9),R(-8,8),R(.6,1.4),pick([0xff5a00,0xffaa22,0xffdd55]));
+  sfx.boom(1);S.shake=1;hurtPlayer(9999,'dynamite');return}
+ for(let i=0;i<260;i++){const y=R(0,b.bh);emit(poolFire,b.cx+R(-9,9),y,b.cz+R(-9,9),R(-9,9),R(2,12),R(-9,9),R(.8,1.8),pick([0xff5a00,0xffaa22,0xffdd55]));
+  if(i%3===0)emit(poolBSmoke,b.cx+R(-9,9),y,b.cz+R(-9,9),R(-4,4),R(3,7),R(-4,4),R(2,4))}
+ sfx.boom(1);S.hitstop=Math.max(S.hitstop,.1);S.flash={x:b.cx,y:b.bh/2,z:b.cz,t:.7};
+ const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,dp=Math.hypot(x-b.cx,z-b.cz);
+ if(dp<60){S.shake=1;S.sd=Math.max(S.sd||0,.8);S.sdx=(x-b.cx)/(dp||1);S.sdz=(z-b.cz)/(dp||1)}
+ if(dp<30)hurtPlayer(Math.round(200*(1-dp/30)),'dynamite');
+ S.cash+=5000;addHeat(2,3);toast('BOOM! Building destroyed: +$5000')}
 function stealEvidence(){if(!nearEvidence())return;const e=station.evidence;e.taken=true;e.mesh.visible=false;S.cash+=e.value;addHeat(1.5,2);toast('Evidence stolen: +$'+e.value)}
 function openShop(){S.state='shop';P.aim=false;$('shop').style.display='flex';$('shopcash').textContent='Cash: $'+Math.floor(S.cash);if(document.pointerLockElement)document.exitPointerLock()}
 function closeShop(){if(S.state!=='shop')return;$('shop').style.display='none';S.state='play';if(!S.noLock)reLock()}
@@ -956,8 +977,9 @@ function buy(k){let cost=0,ok=false,msg='';
 document.querySelectorAll('#shop .it').forEach(el=>el.addEventListener('click',()=>buy(+el.dataset.k)));
 
 // ---------- camera ----------
-let camDist=5.2,camFov=62;
+let camDist=5.2,camFov=62;const CUT_LEN=8;
 function updateCamera(dt){let tx,ty,tz,dist,fov;
+ if(S.cut!=null){cutsceneCamera();return}
  if(P.car){const c=P.car;tx=c.x;ty=c.y+1.5;tz=c.z;dist=8.6+c.sp*.05;fov=Math.min(85,62+c.sp*.9);
   if(S.state==='play'&&S.t-P.idleLook>1.4&&c.sp>2){P.yaw+=wrap(c.h+Math.PI-P.yaw)*Math.min(1,2.2*dt);P.pitch+=(.24-P.pitch)*Math.min(1,2*dt)}}
  else{tx=P.x;ty=P.y+1.55;tz=P.z;dist=P.aim?2.5:5.2;fov=P.aim?52:62;if(P.aim){tx+=Math.cos(P.yaw)*.7;tz-=Math.sin(P.yaw)*.7}}
@@ -997,7 +1019,7 @@ function drawRadar(){const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw),s=95/75,a=s*cy,
  if(S.destination)blip(px,pz,S.destination.x,S.destination.z,'#ff45df',6,true);
  rc.restore();rc.fillStyle='#fff';rc.beginPath();rc.moveTo(95,86);rc.lineTo(101,102);rc.lineTo(95,98);rc.lineTo(89,102);rc.fill()}
 function updateHud(){
- const target=S.destination;$('radar').style.display=S.strangerInterior?'none':'block';$('navigation').textContent=S.strangerInterior?(target?'Find the room and place the dynamite':'E at the entrance to leave'):(target?'Pink marker: '+Math.round(Math.hypot((P.car?P.car.x:P.x)-target.x,(P.car?P.car.z:P.z)-target.z))+' m':'');
+ const target=S.destination;$('radar').style.display=S.strangerInterior?'none':'block';$('fuse').textContent=S.fuse>0?'DYNAMITE EXPLODES IN '+Math.ceil(S.fuse)+'s - GET OUT!':'';$('navigation').textContent=S.strangerInterior?(target?'Find the room and place the dynamite':'E at the entrance to leave'):(target?'Pink marker: '+Math.round(Math.hypot((P.car?P.car.x:P.x)-target.x,(P.car?P.car.z:P.z)-target.z))+' m':'');
  $('hpb').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('arb').style.width=clamp(P.armor,0,100)+'%';$('cash').textContent='$'+Math.floor(S.cash).toLocaleString('en-US');
  const st=stars();let h='';for(let i=0;i<5;i++)h+=i<st?'<b>★</b>':'★';if(h!==lastStars){lastStars=h;$('stars').innerHTML=h}$('stars').className=S.lost&&st>0?'lost':(st>0&&S.copNear?'flash':'');
  const w=WEP[P.wep],ws=w.ic+' '+w.n+(w.max?' '+P.ammo[P.wep]:'');if(ws!==lastWep){lastWep=ws;$('wep').textContent=ws}
@@ -1305,7 +1327,7 @@ function audioFrame(){if(!AC)return;const t=AC.currentTime;let best=1e9;
  radioTick(!!(S.radio>0&&c&&S.state==='play'))}
 
 // ---------- main step & loop ----------
-function step(dt){S.t+=dt;
+function step(dt){S.t+=dt;updateDynamiteFuse(dt);
  updatePlane(S.t);
  updatePlayer(dt);updateHumans(dt);updateCars(dt);
  updateStrangerDestination();
@@ -1317,6 +1339,7 @@ function step(dt){S.t+=dt;
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;S.sd*=Math.exp(-9*dt);
  if(S.state==='play')dayClock=(dayClock+elapsed)%1200;
+ if(S.cut!=null){S.cut+=elapsed;if(S.cut>=CUT_LEN)endStrangerCutscene()}
  if(S.hitstop>0)S.hitstop-=dt;else if(S.state==='play'||S.state==='dead'){try{step(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}}}
  updateSignals();updateCamera(dt);updateDayCycle(dayClock);updateHud();drawRadar();try{audioFrame()}catch(err){}
  renderer.render(scene,camera)}
@@ -1339,7 +1362,7 @@ addEventListener('mouseup',e=>{if(e.button===0)M.l=false;if(e.button===2)M.r=fal
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{for(const k in K)K[k]=false;M.l=M.r=false});
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();K[e.code]=true;if(e.repeat)return;
- if(S.state==='dialogue'){if(e.code==='Escape')closeStrangerDialogue();else if(e.code==='Digit1'||e.code==='Digit2'){const choice=$('dialogue-choices').children[+e.code.slice(5)-1];if(choice)choice.click()}return}
+ if(S.state==='dialogue'){if(S.cut!=null){if(e.code==='Escape'||e.code==='Space'||e.code==='Enter')endStrangerCutscene();return}if(e.code==='Escape')closeStrangerDialogue();else if(e.code==='Digit1'||e.code==='Digit2'){const choice=$('dialogue-choices').children[+e.code.slice(5)-1];if(choice)choice.click()}return}
  if(S.state==='shop'){if(e.code==='Escape'||e.code==='KeyE')closeShop();else if(e.code.startsWith('Digit'))buy(+e.code.slice(5));return}
  if(S.state==='map'){if(e.code==='Escape'||e.code==='KeyM')closeCityMap();return}
  if(S.state==='dead'){if(e.code==='Enter')respawn();return}
