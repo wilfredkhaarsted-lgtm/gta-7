@@ -16,6 +16,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #prompt{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font:bold 20px Arial;text-shadow:2px 2px 0 #000;background:#0008;padding:6px 14px;border-radius:6px;display:none}
 #fuse{position:absolute;left:50%;top:120px;transform:translateX(-50%);color:#ff3b30;font:900 34px Impact,Arial;text-shadow:2px 2px 0 #000;letter-spacing:2px;white-space:nowrap}
 #cutbars{display:none;position:fixed;inset:0;box-sizing:border-box;border-top:12vh solid #000;border-bottom:12vh solid #000;pointer-events:none;z-index:4}
+#blackout{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7}
 #cutbars span{position:absolute;right:18px;bottom:-9vh;color:#9da9b8;font:13px Arial}
 #navigation{position:absolute;left:18px;bottom:250px;color:#ff65e5;font:bold 16px Arial;text-shadow:2px 2px 0 #000}
 #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);font:bold 24px Impact,Arial;text-shadow:2px 2px 0 #000;color:#ffe27a;opacity:0;transition:opacity .3s}
@@ -54,7 +55,7 @@ table{margin:10px auto;text-align:left;font-size:15px;color:#dde}td{padding:2px 
  <canvas id="radar" width="190" height="190"></canvas>
  <div id="prompt"></div><div id="fuse"></div><div id="navigation"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
 </div>
-<div id="cutbars"><span>Space / Esc: skip</span></div>
+<div id="blackout"></div><div id="cutbars"><span>Space / Esc: skip</span></div>
 <div id="menu" class="ov"><h1>LOS SANTIAGO</h1><p style="font-size:20px">Open World Crime Sandbox</p>
 <div class="actions"><button id="startbtn">START GAME</button><button id="settingsbtn">SETTINGS</button><button id="controlsbtn">CONTROLS</button></div>
 <div id="settingspanel" class="panel"><h2>Settings</h2>
@@ -354,7 +355,7 @@ for(const [x,z,w,d] of [[0,-170,400,20],[0,170,400,20],[-170,0,20,400],[170,0,20
 function building(cx,cz,w,d,h,mat){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv;
  for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;if(f===2||f===3)uv.setXY(i,.03,.03);else{const wd=f<2?d:w;uv.setXY(i,uv.getX(i)*wd/24,uv.getY(i)*h/28)}}
  const m=new THREE.Mesh(g,mat);m.position.set(cx,.25+h/2,cz);scene.add(m);addBox(cx,cz,w,d,h+.25);
- if(h>40&&Math.random()<.6){mk(BX(1,6,1),MT(0x333333),cx,.25+h+3,cz,scene);mk(BX(.4,.4,.4),new THREE.MeshBasicMaterial({color:0xff2020}),cx,.25+h+6.2,cz,scene)}}
+ m.userData.extras=[];if(h>40&&Math.random()<.6){m.userData.extras.push(mk(BX(1,6,1),MT(0x333333),cx,.25+h+3,cz,scene),mk(BX(.4,.4,.4),new THREE.MeshBasicMaterial({color:0xff2020}),cx,.25+h+6.2,cz,scene))}return m}
 function buildStation(s){const g=new THREE.Group(),wall=MT(0x31445b),floor=MT(0x626e79),dark=MT(0x151e2a);g.position.set(s.x,.25,s.z);scene.add(g);
  const part=(x,z,w,d,h)=>{mk(BX(w,h,d),wall,x,h/2,z,g);addBox(s.x+x,s.z+z,w,d,h+.25)};
  mk(BX(16,.2,36),floor,0,.1,0,g);part(-8,0,.3,36,5);part(8,0,.3,36,5);part(0,18,16,.3,5);part(-6.5,-18,3,.3,5);part(6.5,-18,3,.3,5);
@@ -369,11 +370,11 @@ function buildStation(s){const g=new THREE.Group(),wall=MT(0x31445b),floor=MT(0x
  mk(BX(.15,.55,.15),dark,0,1.6,0,heli);mk(BX(7,.08,.18),dark,0,1.9,0,heli);mk(BX(.18,.08,7),dark,0,1.9,0,heli);
  const evidence=new THREE.Group();evidence.position.set(-4,.35,14);g.add(evidence);mk(BX(1.4,.8,.8),MT(0x99753b),0,.4,0,evidence);mk(BX(1.1,.08,.3),MT(0xffd23c),0,.82,0,evidence);
  s.evidence={x:s.x-4,z:s.z+14,value:5000,mesh:evidence,taken:false}}
-function buildStrangerBuilding(x,z,w,d,h,side,mat){building(x,z,w,d,Math.max(48,h),mat);
+function buildStrangerBuilding(x,z,w,d,h,side,mat){const tower=building(x,z,w,d,Math.max(48,h),mat),tbox=boxes[boxes.length-1];
  const ix=500,iz=0,g=new THREE.Group();g.position.set(ix,0,iz);scene.add(g);
  const wall=MT(0x777e89),floor=MT(0x555b63),door=MT(0x624936),trim=MT(0x292d32),light=new THREE.MeshBasicMaterial({color:0xffe6a0});
  const part=(lx,lz,pw,pd,ph,material)=>{const mesh=mk(BX(pw,ph,pd),material,lx,ph/2,lz,g);addBox(ix+lx,iz+lz,pw,pd,ph);return {mesh,box:boxes[boxes.length-1]}};
- mk(BX(20,.12,28),floor,0,-.06,-4,g);mk(BX(20,.4,28),wall,0,4.7,-4,g);
+ mk(BX(20,.12,28),floor,0,-.06,-4,g);const ceil=mk(BX(20,.4,28),wall,0,4.7,-4,g);
  part(-10,-4,.3,28,4.5,wall);part(10,-4,.3,28,4.5,wall);part(0,-18,20,.3,4.5,wall);part(0,10,20,.3,4.5,wall);
  for(const s of [-1,1]){
   part(s*2,1,.25,18,4.5,wall);
@@ -395,7 +396,7 @@ function buildStrangerBuilding(x,z,w,d,h,side,mat){building(x,z,w,d,Math.max(48,
  const bundle=new THREE.Group();bundle.position.set(0,.1,-13);g.add(bundle);
  for(const dx of [-.25,0,.25])mk(new THREE.CylinderGeometry(.11,.11,.65,8).rotateZ(Math.PI/2),MT(0xbf3030),dx,.12,0,bundle);
  mk(BX(.12,.24,.68),trim,0,.12,0,bundle);bundle.visible=false;
- return {x,z:z+side*(d/2+3),cx:x,cz:z,bh:Math.max(48,h),entry:{x:ix,z:7},exit:{x:ix,z:8.5},door:{x:ix,z:-8,pivot:doorPivot,box:doorBox,open:false},site:{x:ix,z:-13},bundle}}
+ return {x,z:z+side*(d/2+3),cx:x,cz:z,bw:w,bd:d,side,tower,tbox,ceil,bh:Math.max(48,h),entry:{x:ix,z:7},exit:{x:ix,z:8.5},door:{x:ix,z:-8,pivot:doorPivot,box:doorBox,open:false},site:{x:ix,z:-13},bundle}}
 // shops
 const slots=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++)for(const sx of [-1,1])for(const sz of [-1,1])if(!(i===2&&j===2&&sx===1&&sz===1))slots.push({i,j,sx,sz});
 for(let i=slots.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[slots[i],slots[k]]=[slots[k],slots[i]]}
@@ -635,7 +636,7 @@ function retarget(e){e.bi=clamp(Math.round((e.x+112)/56),0,4);e.bj=clamp(Math.ro
 function spawnCiv(e,far){for(let k=0;k<30;k++){const bi=RI(0,4),bj=RI(0,4),sx=pick([-1,1]),sz=pick([-1,1]),x=bc(bi)+sx*19,z=bc(bj)+sz*19,d=Math.hypot(x-P.x,z-P.z);
  if(d<(far?50:14)||(far&&d>130))continue;placeHuman(e,x,z);e.bi=bi;e.bj=bj;e.sx=sx;e.sz=sz;e.speed=R(1.3,2);e.yaw=R(0,6.28);newTarget(e);return}}
 for(let i=0;i<30;i++){const e=mkHuman('civ',civLooks[0]());civs.push(e);spawnCiv(e,false)}
-const stranger={x:14,z:29,y:groundAt(14,29),H:makeHuman({shirt:0x26374a,pants:0x1b2028,skin:0xc68a60,hat:'cap'})};
+const stranger={x:1,z:19.2,y:groundAt(1,19.2),H:makeHuman({shirt:0x26374a,pants:0x1b2028,skin:0xc68a60,hat:'cap'})};
 scene.add(stranger.H.g);stranger.H.g.position.set(stranger.x,stranger.y,stranger.z);stranger.H.g.rotation.y=-Math.PI/2;
 for(const s of stores)if(s.clerk){s.cx=s.clerk.x;s.cz=s.clerk.z}
 
@@ -956,16 +957,34 @@ function nearDynamiteSite(){const site=strangerDestination.site;return S.state==
 function placeDynamite(){if(!nearDynamiteSite())return;S.hasDynamite=false;S.strangerMission='placed';S.destination=null;destinationMarker.visible=false;strangerDestination.bundle.visible=true;S.fuse=20;S.fuseBeep=21;toast('Dynamite placed! 20 seconds - get out!')}
 function updateDynamiteFuse(dt){if(!(S.fuse>0))return;S.fuse-=dt;
  const s=Math.ceil(Math.max(0,S.fuse));if(s<S.fuseBeep){S.fuseBeep=s;try{tone(s<=5?1400:1000,s<=5?1400:1000,.09,'square',.25)}catch(e){}}
- if(S.fuse>0)return;S.fuse=0;S.strangerMission='done';const b=strangerDestination;
- if(S.strangerInterior){for(let i=0;i<60;i++)emit(poolFire,b.site.x+R(-2,2),R(.2,2.5),b.site.z+R(-2,2),R(-8,8),R(2,9),R(-8,8),R(.6,1.4),pick([0xff5a00,0xffaa22,0xffdd55]));
-  sfx.boom(1);S.shake=1;hurtPlayer(9999,'dynamite');return}
- for(let i=0;i<260;i++){const y=R(0,b.bh);emit(poolFire,b.cx+R(-9,9),y,b.cz+R(-9,9),R(-9,9),R(2,12),R(-9,9),R(.8,1.8),pick([0xff5a00,0xffaa22,0xffdd55]));
-  if(i%3===0)emit(poolBSmoke,b.cx+R(-9,9),y,b.cz+R(-9,9),R(-4,4),R(3,7),R(-4,4),R(2,4))}
- sfx.boom(1);S.hitstop=Math.max(S.hitstop,.1);S.flash={x:b.cx,y:b.bh/2,z:b.cz,t:.7};
+ if(S.fuse>0)return;S.fuse=0;S.strangerMission='done';startCollapse()}
+function startCollapse(){const inside=!!S.strangerInterior;S.cin={t:0,len:inside?8:10,inside,yaw:P.yaw||0,booms:0};S.state='cin';P.aim=false;
+ $('cutbars').style.display='block';$('hud').style.display='none';S.cin.vis=P.h.g.visible;if(inside)P.h.g.visible=false;camera.fov=inside?80:72;camera.updateProjectionMatrix();
+ if(document.pointerLockElement)document.exitPointerLock();for(const k in K)K[k]=false;M.l=M.r=false}
+function finishCollapse(){const c=S.cin,b=strangerDestination;S.cin=null;$('cutbars').style.display='none';$('hud').style.display='';$('blackout').style.opacity=0;P.h.g.visible=c.vis;
+ b.tbox.h=3.3;b.tower.scale.y=.06;b.tower.position.y=.25+b.bh*.03;for(const m of b.tower.userData.extras)m.visible=false;
+ if(c.inside){S.strangerInterior=false;S.state='play';P.hp=0;S.byCop=false;die();return}
+ S.state='play';if(!S.noLock)reLock();
  const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,dp=Math.hypot(x-b.cx,z-b.cz);
- if(dp<60){S.shake=1;S.sd=Math.max(S.sd||0,.8);S.sdx=(x-b.cx)/(dp||1);S.sdz=(z-b.cz)/(dp||1)}
  if(dp<30)hurtPlayer(Math.round(200*(1-dp/30)),'dynamite');
- S.cash+=5000;addHeat(2,3);toast('BOOM! Building destroyed: +$5000')}
+ S.cash+=5000;addHeat(2,3);toast('Building destroyed: +$5000')}
+function updateCinematic(dt){const c=S.cin;c.t+=dt;const b=strangerDestination,t=c.t,k=Math.min(1,t/c.len);
+ if(c.inside){const p=P.y+1.65,sh=.02+.3*k*k,ya=c.yaw+Math.sin(t*.9)*1.3+(t>5?(t-5)*.4:0),pi=t>4?Math.min(.9,(t-4)*.4):Math.sin(t*1.3)*.15;
+  camera.position.set(P.x+(Math.random()-.5)*sh,p+(Math.random()-.5)*sh,P.z+(Math.random()-.5)*sh);
+  camera.lookAt(P.x+Math.sin(ya)*Math.cos(pi),p+Math.sin(pi),P.z+Math.cos(ya)*Math.cos(pi));
+  if(t>3.5){const q=Math.min(1,(t-3.5)/4);b.ceil.position.y=4.7-3.3*q*q;b.ceil.rotation.z=.12*q*q}
+  for(let i=0;i<Math.ceil(2+10*k);i++){emit(poolBSmoke,P.x+R(-6,6),R(.5,4),P.z+R(-8,8),R(-1,1),R(-1,0),R(-1,1),R(1.5,3));emit(poolRubble,P.x+R(-5,5),R(3,4.5),P.z+R(-8,8),R(-1,1),R(-6,-2),R(-1,1),R(1,2),0x777777)}
+  if(c.booms<Math.floor(t*1.2)){c.booms++;sfx.crunch(1);sfx.boom(.6)}
+  $('blackout').style.opacity=Math.max(0,Math.min(1,(t-(c.len-1.2))/1.2))}
+ else{const bcx=-112+56*Math.round((b.cx+112)/56),bcz=-112+56*Math.round((b.cz+112)/56),bx=bcx+Math.sign(b.cx-bcx||1)*28,bz=bcz-b.side*28;
+  camera.position.set(bx+(Math.random()-.5)*.15*k,8+k*2,bz+(Math.random()-.5)*.15*k);camera.lookAt(b.cx,b.bh*.5-k*b.bh*.15,b.cz);
+  if(t<1.8){const j=.25*t/1.8;b.tower.position.x=b.cx+(Math.random()-.5)*j;b.tower.position.z=b.cz+(Math.random()-.5)*j;
+   if(c.booms<3&&t>c.booms*.6){c.booms++;sfx.boom(1);for(let i=0;i<40;i++)emit(poolFire,b.cx+R(-b.bw/2,b.bw/2),R(0,6),b.cz+R(-b.bd/2,b.bd/2),R(-6,6),R(2,9),R(-6,6),R(.6,1.2),pick([0xff5a00,0xffaa22,0xffdd55]))}}
+  else{const q=Math.min(1,(t-1.8)/7),e=q*q;b.tower.position.x=b.cx;b.tower.position.z=b.cz;b.tower.scale.y=1-.94*e;b.tower.position.y=.25+b.bh*b.tower.scale.y/2;b.tower.rotation.z=Math.sin(t*9)*.012*(1-q);
+   for(const m of b.tower.userData.extras)m.visible=false;
+   if(q<1){for(let i=0;i<14;i++){const y=R(0,Math.max(4,b.bh*b.tower.scale.y));emit(poolBSmoke,b.cx+R(-b.bw/2-3,b.bw/2+3),y*.3,b.cz+R(-b.bd/2-3,b.bd/2+3),R(-5,5),R(1,5),R(-5,5),R(2,4));emit(poolRubble,b.cx+R(-b.bw/2,b.bw/2),y,b.cz+R(-b.bd/2,b.bd/2),R(-3,3),R(-4,0),R(-3,3),R(1,2),0x888888)}
+    if(Math.random()<.12){sfx.crunch(1);S.hitstop=0}}}}
+ updateFx(dt);if(t>=c.len)finishCollapse()}
 function stealEvidence(){if(!nearEvidence())return;const e=station.evidence;e.taken=true;e.mesh.visible=false;S.cash+=e.value;addHeat(1.5,2);toast('Evidence stolen: +$'+e.value)}
 function openShop(){S.state='shop';P.aim=false;$('shop').style.display='flex';$('shopcash').textContent='Cash: $'+Math.floor(S.cash);if(document.pointerLockElement)document.exitPointerLock()}
 function closeShop(){if(S.state!=='shop')return;$('shop').style.display='none';S.state='play';if(!S.noLock)reLock()}
@@ -982,6 +1001,7 @@ document.querySelectorAll('#shop .it').forEach(el=>el.addEventListener('click',(
 let camDist=5.2,camFov=62;const CUT_LEN=8;
 function updateCamera(dt){let tx,ty,tz,dist,fov;
  if(S.cut!=null){cutsceneCamera();return}
+ if(S.state==='cin')return;
  if(P.car){const c=P.car;tx=c.x;ty=c.y+1.5;tz=c.z;dist=8.6+c.sp*.05;fov=Math.min(85,62+c.sp*.9);
   if(S.state==='play'&&S.t-P.idleLook>1.4&&c.sp>2){P.yaw+=wrap(c.h+Math.PI-P.yaw)*Math.min(1,2.2*dt);P.pitch+=(.24-P.pitch)*Math.min(1,2*dt)}}
  else{tx=P.x;ty=P.y+1.55;tz=P.z;dist=P.aim?2.5:5.2;fov=P.aim?52:62;if(P.aim){tx+=Math.cos(P.yaw)*.7;tz-=Math.sin(P.yaw)*.7}}
@@ -1342,7 +1362,7 @@ let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;S.sd*=Math.exp(-9*dt);
  if(S.state==='play')dayClock=(dayClock+elapsed)%1200;
  if(S.cut!=null){S.cut+=elapsed;if(S.cut>=CUT_LEN)endStrangerCutscene()}
- if(S.hitstop>0)S.hitstop-=dt;else if(S.state==='play'||S.state==='dead'){try{step(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}}}
+ if(S.state==='cin'){try{updateCinematic(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}S.cin&&(S.cin.t=S.cin.len)}}else if(S.hitstop>0)S.hitstop-=dt;else if(S.state==='play'||S.state==='dead'){try{step(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}}}
  updateSignals();updateCamera(dt);updateDayCycle(dayClock);updateHud();drawRadar();try{audioFrame()}catch(err){}
  renderer.render(scene,camera)}
 
@@ -1364,6 +1384,7 @@ addEventListener('mouseup',e=>{if(e.button===0)M.l=false;if(e.button===2)M.r=fal
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{for(const k in K)K[k]=false;M.l=M.r=false});
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();K[e.code]=true;if(e.repeat)return;
+ if(S.state==='cin'){if(e.code==='Escape'||e.code==='Space'||e.code==='Enter')S.cin.t=S.cin.len;return}
  if(S.state==='dialogue'){if(S.cut!=null){if(e.code==='Escape'||e.code==='Space'||e.code==='Enter')endStrangerCutscene();return}if(e.code==='Escape')closeStrangerDialogue();else if(e.code==='Digit1'||e.code==='Digit2'){const choice=$('dialogue-choices').children[+e.code.slice(5)-1];if(choice)choice.click()}return}
  if(S.state==='shop'){if(e.code==='Escape'||e.code==='KeyE')closeShop();else if(e.code.startsWith('Digit'))buy(+e.code.slice(5));return}
  if(S.state==='map'){if(e.code==='Escape'||e.code==='KeyM')closeCityMap();return}
@@ -1377,5 +1398,5 @@ addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','Ar
   if(n===1){if(P.wep===1||!P.owned[1])P.wep=0;else P.wep=1}else if(n===2||n===3){if(P.owned[n])P.wep=n;else toast('You don\'t own that weapon — visit Ammu-Nation')}}});
 addEventListener('keyup',e=>{K[e.code]=false});
 requestAnimationFrame(frame);
-window.G={S,P,K,M,cars,humans,stores,station,civs,traffic,copCars,swatCars,blockCars,footCops,swatFoot,strips,pickups,lampData,hydData,step,tryEnter,exitCar,buy,openShop,closeShop,startPlay,stars,addHeat,hurt,fire,spawnCruiser,deployStrip,deployBlock,manageCops,respawn,die,updateCamera,wins,cams,patrolCars,patrolFoot,hurtCar,shatterWindow,explode,witnessTick,dispatch,crackWall,shootCam,resetCar,nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,stranger,strangerDestination,updateStrangerDestination,placeDynamite,openStrangerDoor,leaveStrangerBuilding,updateDynamiteFuse,endStrangerCutscene,camera,rayWorld};
+window.G={S,P,K,M,cars,humans,stores,station,civs,traffic,copCars,swatCars,blockCars,footCops,swatFoot,strips,pickups,lampData,hydData,step,tryEnter,exitCar,buy,openShop,closeShop,startPlay,stars,addHeat,hurt,fire,spawnCruiser,deployStrip,deployBlock,manageCops,respawn,die,updateCamera,wins,cams,patrolCars,patrolFoot,hurtCar,shatterWindow,explode,witnessTick,dispatch,crackWall,shootCam,resetCar,nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateCinematic,startCollapse,stranger,strangerDestination,updateStrangerDestination,placeDynamite,openStrangerDoor,leaveStrangerBuilding,updateDynamiteFuse,endStrangerCutscene,camera,rayWorld};
 </script></body></html>

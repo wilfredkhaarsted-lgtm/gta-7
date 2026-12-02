@@ -30,10 +30,10 @@ function setup() {
   };
   const ctx = {
     emit() {}, poolFire: {}, poolBSmoke: {}, sfx: { boom() {} }, R: () => 0, pick: a => a[0],
-    tone() {}, addHeat() {}, hurtPlayer() { ctx.killed = true; },
+    tone() {}, addHeat() {}, hurtPlayer() { ctx.killed = true; }, M: {}, camera: { updateProjectionMatrix() {} },
     Math,
     S: { state: 'play', noLock: true },
-    P: { x: 16, y: 0, z: 21.6, car: null, aim: true, h: { g: { position: { set() {} } } } },
+    P: { x: 16, y: 0, z: 21.6, car: null, aim: true, h: { g: { visible: true, position: { set() {} } } } },
     K: {},
     boxes: [],
     stranger: { x: 14, y: 0, z: 21.6 },
@@ -181,7 +181,7 @@ test('opening the conversation starts a skippable cutscene before the reply card
   assert.equal(g.elements.dialogue.style.display, 'flex');
 });
 
-test('placed dynamite counts down 20 seconds then kills a player still inside', () => {
+test('placed dynamite counts down 20 seconds then starts a collapse cutscene', () => {
   const g = setup();
   open(g);
   g.api.answerStranger(0);
@@ -192,8 +192,9 @@ test('placed dynamite counts down 20 seconds then kills a player still inside', 
   g.api.placeDynamite();
   assert.equal(g.S.fuse, 20);
   g.api.updateDynamiteFuse(19);
-  assert.ok(g.S.fuse > 0 && g.killed === undefined);
+  assert.ok(g.S.fuse > 0 && g.S.cin === undefined);
   g.api.updateDynamiteFuse(2);
   assert.equal(g.S.strangerMission, 'done');
-  assert.equal(g.killed, true);
+  assert.equal(g.S.state, 'cin');
+  assert.equal(g.S.cin.inside, true);
 });
