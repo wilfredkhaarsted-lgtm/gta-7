@@ -12,6 +12,7 @@ function setup() {
   const elements = {
     dialogue: { style: {} },
     cutbars: { style: {} },
+    hud: { style: {} },
     'dialogue-text': { textContent: '' },
     'dialogue-hint': { textContent: '' },
     'dialogue-choices': {

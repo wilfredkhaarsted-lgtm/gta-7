@@ -52,8 +52,9 @@ table{margin:10px auto;text-align:left;font-size:15px;color:#dde}td{padding:2px 
  <div id="tr"><div id="cash">$0</div><div id="stars"></div><div id="wep"></div></div>
  <div id="bars"><div class="bar"><i id="hpb"></i></div><div class="bar arm"><i id="arb"></i></div></div>
  <canvas id="radar" width="190" height="190"></canvas>
- <div id="prompt"></div><div id="fuse"></div><div id="cutbars"><span>Space / Esc: skip</span></div><div id="navigation"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
+ <div id="prompt"></div><div id="fuse"></div><div id="navigation"></div><div id="toast"></div><div id="speed"></div><div id="radio"></div><div id="cross"></div><div id="det"></div><div id="burn"></div>
 </div>
+<div id="cutbars"><span>Space / Esc: skip</span></div>
 <div id="menu" class="ov"><h1>LOS SANTIAGO</h1><p style="font-size:20px">Open World Crime Sandbox</p>
 <div class="actions"><button id="startbtn">START GAME</button><button id="settingsbtn">SETTINGS</button><button id="controlsbtn">CONTROLS</button></div>
 <div id="settingspanel" class="panel"><h2>Settings</h2>
@@ -634,7 +635,7 @@ function retarget(e){e.bi=clamp(Math.round((e.x+112)/56),0,4);e.bj=clamp(Math.ro
 function spawnCiv(e,far){for(let k=0;k<30;k++){const bi=RI(0,4),bj=RI(0,4),sx=pick([-1,1]),sz=pick([-1,1]),x=bc(bi)+sx*19,z=bc(bj)+sz*19,d=Math.hypot(x-P.x,z-P.z);
  if(d<(far?50:14)||(far&&d>130))continue;placeHuman(e,x,z);e.bi=bi;e.bj=bj;e.sx=sx;e.sz=sz;e.speed=R(1.3,2);e.yaw=R(0,6.28);newTarget(e);return}}
 for(let i=0;i<30;i++){const e=mkHuman('civ',civLooks[0]());civs.push(e);spawnCiv(e,false)}
-const stranger={x:14,z:21.6,y:groundAt(14,21.6),H:makeHuman({shirt:0x26374a,pants:0x1b2028,skin:0xc68a60,hat:'cap'})};
+const stranger={x:14,z:29,y:groundAt(14,29),H:makeHuman({shirt:0x26374a,pants:0x1b2028,skin:0xc68a60,hat:'cap'})};
 scene.add(stranger.H.g);stranger.H.g.position.set(stranger.x,stranger.y,stranger.z);stranger.H.g.rotation.y=-Math.PI/2;
 for(const s of stores)if(s.clerk){s.cx=s.clerk.x;s.cz=s.clerk.z}
 
@@ -927,16 +928,17 @@ function openStrangerDialogue(){if(S.state!=='play'||!nearStranger())return;S.st
  $('dialogue-hint').textContent='Choose a reply with the mouse or press 1 / 2. Press Esc to leave.';
  setStrangerChoices([{label:'Yes',run:()=>answerStranger(0)},{label:'No',run:()=>answerStranger(1)}]);
  if(document.pointerLockElement)document.exitPointerLock();playStrangerVoice(0);
- S.cut=0;S.cutYaw=Math.atan2(P.x-stranger.x,P.z-stranger.z);$('dialogue').style.display='none';$('cutbars').style.display='block'}
-function endStrangerCutscene(){if(S.cut==null)return;S.cut=null;$('cutbars').style.display='none';if(S.state==='dialogue')$('dialogue').style.display='flex'}
-function cutsceneCamera(){const t=S.cut,k=Math.min(1,t/CUT_LEN),e=k*k*(3-2*k),a=S.cutYaw+1.3-1.9*e,r=7-4.6*e,hy=stranger.y+2.6-.9*e;
- camera.position.set(stranger.x+Math.sin(a)*r,hy,stranger.z+Math.cos(a)*r);camera.lookAt(stranger.x,stranger.y+1.6,stranger.z);
+ S.cut=0;S.cutYaw=Math.atan2(P.x-stranger.x,P.z-stranger.z);$('dialogue').style.display='none';$('cutbars').style.display='block';$('hud').style.display='none'}
+function endStrangerCutscene(){if(S.cut==null)return;S.cut=null;$('cutbars').style.display='none';$('hud').style.display='';if(S.state==='dialogue')$('dialogue').style.display='flex'}
+function cutsceneCamera(){const t=S.cut,k=Math.min(1,t/CUT_LEN),e=k*k*(3-2*k),a=S.cutYaw+1.3-1.9*e,r=7.5-3.9*e,hy=stranger.y+2.6-.9*e;
+ const px=stranger.x+Math.sin(a)*r,pz=stranger.z+Math.cos(a)*r,tx=stranger.x,ty=stranger.y+1.6,tz=stranger.z,vx=px-tx,vy=hy-ty,vz=pz-tz,vl=Math.hypot(vx,vy,vz),cl=Math.min(vl,Math.max(.8,rayWorld(tx,ty,tz,vx/vl,vy/vl,vz/vl,vl)-.4))/vl;
+ camera.position.set(tx+vx*cl,ty+vy*cl,tz+vz*cl);camera.lookAt(tx,ty,tz);
  const f=58-24*e;if(Math.abs(camera.fov-f)>.05){camera.fov=f;camera.updateProjectionMatrix()}}
 function answerStranger(choice){if(S.state!=='dialogue'||S.cut!=null||choice<0||choice>1)return;$('dialogue-text').textContent=choice===0?'Yes.':'No.';playStrangerVoice(choice===0?2:1);
  if(choice===0&&!S.strangerMission){S.strangerMission='travel';S.hasDynamite=true;S.destination=strangerDestination;destinationMarker.visible=true;toast('Dynamite received! Follow the pink marker')}
  $('dialogue-hint').textContent='Press 1 or Esc to end the conversation.';
  setStrangerChoices([{label:'End conversation',run:closeStrangerDialogue}])}
-function closeStrangerDialogue(){if(S.state!=='dialogue')return;S.cut=null;$('cutbars').style.display='none';$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
+function closeStrangerDialogue(){if(S.state!=='dialogue')return;S.cut=null;$('cutbars').style.display='none';$('hud').style.display='';$('strangerVoice').pause();$('dialogue').style.display='none';S.state='play';if(!S.noLock)reLock()}
 function teleportStrangerPlayer(point){P.x=point.x;P.z=point.z;P.y=groundAt(P.x,P.z);P.vx=P.vz=P.vy=P.kx=P.kz=0;P.h.g.position.set(P.x,P.y,P.z);for(const k in K)K[k]=false}
 function updateStrangerDestination(){if(!S.strangerMission||S.strangerMission==='done'||S.strangerInterior||P.dead)return;const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,d=Math.hypot(x-strangerDestination.x,z-strangerDestination.z);
  if(S.strangerEntranceLocked){if(d>4)S.strangerEntranceLocked=false;return}
@@ -1375,5 +1377,5 @@ addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','Ar
   if(n===1){if(P.wep===1||!P.owned[1])P.wep=0;else P.wep=1}else if(n===2||n===3){if(P.owned[n])P.wep=n;else toast('You don\'t own that weapon — visit Ammu-Nation')}}});
 addEventListener('keyup',e=>{K[e.code]=false});
 requestAnimationFrame(frame);
-window.G={S,P,K,M,cars,humans,stores,station,civs,traffic,copCars,swatCars,blockCars,footCops,swatFoot,strips,pickups,lampData,hydData,step,tryEnter,exitCar,buy,openShop,closeShop,startPlay,stars,addHeat,hurt,fire,spawnCruiser,deployStrip,deployBlock,manageCops,respawn,die,updateCamera,wins,cams,patrolCars,patrolFoot,hurtCar,shatterWindow,explode,witnessTick,dispatch,crackWall,shootCam,resetCar,nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue};
+window.G={S,P,K,M,cars,humans,stores,station,civs,traffic,copCars,swatCars,blockCars,footCops,swatFoot,strips,pickups,lampData,hydData,step,tryEnter,exitCar,buy,openShop,closeShop,startPlay,stars,addHeat,hurt,fire,spawnCruiser,deployStrip,deployBlock,manageCops,respawn,die,updateCamera,wins,cams,patrolCars,patrolFoot,hurtCar,shatterWindow,explode,witnessTick,dispatch,crackWall,shootCam,resetCar,nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,stranger,strangerDestination,updateStrangerDestination,placeDynamite,openStrangerDoor,leaveStrangerBuilding,updateDynamiteFuse,endStrangerCutscene,camera,rayWorld};
 </script></body></html>
