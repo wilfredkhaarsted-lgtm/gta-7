@@ -9,10 +9,22 @@ function open(g) {
   g.api.endStrangerCutscene();
 }
 function setup() {
+  class Group {
+    constructor() {
+      this.children = [];
+      this.position = { set() {} };
+      this.rotation = { set() {}, x: 0, y: 0, z: 0 };
+    }
+    add(child) { this.children.push(child); }
+  }
   const elements = {
     dialogue: { style: {} },
     cutbars: { style: {} },
     hud: { style: {} },
+    blackout: { style: {} },
+    dead: { style: {} },
+    dt: { textContent: '' },
+    dsub: { textContent: '' },
     'dialogue-text': { textContent: '' },
     'dialogue-hint': { textContent: '' },
     'dialogue-choices': {
@@ -29,15 +41,21 @@ function setup() {
     }
   };
   const ctx = {
-    emit() {}, poolFire: {}, poolBSmoke: {}, sfx: { boom() {} }, R: () => 0, pick: a => a[0],
-    tone() {}, addHeat() {}, hurtPlayer() { ctx.killed = true; }, M: {}, camera: { updateProjectionMatrix() {} },
+    emit() {}, poolFire: {}, poolBSmoke: {}, sfx: { boom() {} }, R: () => 0, pick: a => a[0], stars: () => 0, radioTick() {},
+    THREE: { Group, MeshStandardMaterial: class {}, MeshBasicMaterial: class {} },
+    scene: { add() {}, remove() {} }, BX: () => ({}), MT: () => ({}), wheelGeo: {},
+    mk(_geometry, _material, _x, _y, _z, parent) { const mesh = { visible: true, position: { set() {} } }; parent.add(mesh); return mesh; },
+    makeSceneTape: () => ({}), streetScenes: [], collapseSites: [],
+    makeHuman: () => ({ g: new Group() }), pose() {}, alarmAt() {},
+    dispatch(x, z, n) { ctx.dispatched = { x, z, n }; },
+    tone() {}, addHeat() { ctx.heatCalls = (ctx.heatCalls || 0) + 1; }, hurtPlayer() { ctx.killed = true; }, M: {}, camera: { updateProjectionMatrix() {} },
     Math,
-    S: { state: 'play', noLock: true },
-    P: { x: 16, y: 0, z: 21.6, car: null, aim: true, h: { g: { visible: true, position: { set() {} } } } },
+    S: { state: 'play', noLock: true, heat: 0, cash: 0 },
+    P: { x: 16, y: 0, z: 21.6, hp: 100, car: null, aim: true, h: { g: { visible: true, position: { set() {} } } } },
     K: {},
     boxes: [],
     stranger: { x: 14, y: 0, z: 21.6 },
-    strangerDestination: { x: 100, z: -130, entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
+    strangerDestination: { x: 100, z: -130, cx: 100, cz: -130, bw: 16, bd: 16, tbox: {}, tower: { visible: true, userData: { extras: [] } }, debris: [], entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
       door: { x: 500, z: -8, open: false, pivot: { rotation: {} }, box: {} },
       site: { x: 500, z: -13 }, bundle: { visible: false } },
     destinationMarker: { visible: false, position: { set() {} } },
@@ -59,11 +77,14 @@ function setup() {
     reLock() {}
   };
   vm.createContext(ctx);
+  const dieStart = source.indexOf('function die(');
+  const dieEnd = source.indexOf('\nfunction respawn(', dieStart);
+  vm.runInContext(source.slice(dieStart, dieEnd) + ';globalThis.die=die;', ctx);
   const first = source.indexOf('function nearStranger()');
   const last = source.indexOf('function stealEvidence()', first);
   assert.ok(first >= 0 && last > first);
   vm.runInContext(source.slice(first, last) +
-    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,endStrangerCutscene,updateDynamiteFuse,updateStrangerDestination,nearStrangerDoor,openStrangerDoor,nearStrangerExit,leaveStrangerBuilding,nearDynamiteSite,placeDynamite}', ctx);
+    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,endStrangerCutscene,updateDynamiteFuse,updateStrangerDestination,nearStrangerDoor,openStrangerDoor,nearStrangerExit,leaveStrangerBuilding,nearDynamiteSite,placeDynamite,startCollapse,collapseTower,finishCollapse}', ctx);
   return ctx;
 }
 
@@ -197,4 +218,51 @@ test('placed dynamite counts down 20 seconds then starts a collapse cutscene', (
   assert.equal(g.S.strangerMission, 'done');
   assert.equal(g.S.state, 'cin');
   assert.equal(g.S.cin.inside, true);
+});
+
+test('exterior tower collapse cutscene is under five seconds', () => {
+  const g = setup();
+  g.api.startCollapse();
+  assert.equal(g.S.state, 'cin');
+  assert.equal(g.S.cin.len, 4.5);
+  assert.equal(g.S.cin.piecesStarted, false);
+});
+
+test('the tower breaks into visible debris chunks', () => {
+  const g = setup();
+  const piece = { mesh: { visible: false, position: { set() {} }, rotation: { set() {} } },
+    x: 103, y: 8, z: -130, half: 2, on: false };
+  g.strangerDestination.debris = [piece];
+  g.api.collapseTower(g.strangerDestination);
+  assert.equal(g.strangerDestination.tower.visible, false);
+  assert.equal(g.strangerDestination.tbox.h, 3.3);
+  assert.equal(piece.mesh.visible, true);
+  assert.equal(piece.on, true);
+  assert.equal(g.dispatched.n, 3);
+  assert.equal(g.S.heat, 0);
+  assert.equal(g.heatCalls || 0, 0);
+  assert.equal(g.collapseSites[0].people.length, 3);
+});
+
+test('collapsing the tower dispatches police without giving the player wanted heat', () => {
+  const g = setup();
+  g.S.cin = { inside: false, piecesStarted: true, vis: true };
+  g.api.finishCollapse();
+  assert.equal(g.S.state, 'play');
+  assert.equal(g.S.cash, 5000);
+  assert.equal(g.S.heat, 0);
+  assert.equal(g.heatCalls || 0, 0);
+});
+
+test('dying in the collapsing building shows WASTED and a black mission-failed screen', () => {
+  const g = setup();
+  g.S.strangerInterior = true;
+  g.S.cin = { inside: true, vis: true };
+  g.api.finishCollapse();
+  assert.equal(g.S.state, 'dead');
+  assert.equal(g.elements.dt.textContent, 'WASTED');
+  assert.match(g.elements.dsub.textContent, /MISSION FAILED/);
+  assert.equal(g.elements.dead.style.background, '#000');
+  assert.equal(g.S.heat, 0);
+  assert.equal(g.heatCalls || 0, 0);
 });
