@@ -12,7 +12,7 @@ function setup() {
   class Group {
     constructor() {
       this.children = [];
-      this.position = { set() {} };
+      this.position = { set(x, y, z) { Object.assign(this, { x, y, z }); } };
       this.rotation = { set() {}, x: 0, y: 0, z: 0 };
     }
     add(child) { this.children.push(child); }
@@ -41,21 +41,21 @@ function setup() {
     }
   };
   const ctx = {
-    emit() {}, poolFire: {}, poolBSmoke: {}, sfx: { boom() {} }, R: () => 0, pick: a => a[0], stars: () => 0, radioTick() {},
+    emit() {}, poolFire: {}, poolBSmoke: {}, poolRubble: {}, updateFx() {}, sfx: { boom() {}, crunch() {} }, R: () => 0, pick: a => a[0], stars: () => 0, radioTick() {},
     THREE: { Group, MeshStandardMaterial: class {}, MeshBasicMaterial: class {} },
     scene: { add() {}, remove() {} }, BX: () => ({}), MT: () => ({}), wheelGeo: {},
     mk(_geometry, _material, _x, _y, _z, parent) { const mesh = { visible: true, position: { set() {} } }; parent.add(mesh); return mesh; },
     makeSceneTape: () => ({}), streetScenes: [], collapseSites: [],
     makeHuman: () => ({ g: new Group() }), pose() {}, alarmAt() {},
     dispatch(x, z, n) { ctx.dispatched = { x, z, n }; },
-    tone() {}, addHeat() { ctx.heatCalls = (ctx.heatCalls || 0) + 1; }, hurtPlayer() { ctx.killed = true; }, M: {}, camera: { updateProjectionMatrix() {} },
+    tone() {}, addHeat() { ctx.heatCalls = (ctx.heatCalls || 0) + 1; }, hurtPlayer() { ctx.killed = true; }, M: {}, camera: { position: { set() {} }, lookAt() {}, updateProjectionMatrix() {} },
     Math,
     S: { state: 'play', noLock: true, heat: 0, cash: 0 },
     P: { x: 16, y: 0, z: 21.6, hp: 100, car: null, aim: true, h: { g: { visible: true, position: { set() {} } } } },
     K: {},
     boxes: [],
     stranger: { x: 14, y: 0, z: 21.6 },
-    strangerDestination: { x: 100, z: -130, cx: 100, cz: -130, bw: 16, bd: 16, tbox: {}, tower: { visible: true, userData: { extras: [] } }, debris: [], entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
+    strangerDestination: { x: 100, z: -130, cx: 100, cz: -130, bw: 16, bd: 16, bh: 48, side: 1, tbox: {}, tower: { visible: true, position: {}, rotation: {}, userData: { extras: [] } }, debris: [], entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
       door: { x: 500, z: -8, open: false, pivot: { rotation: {} }, box: {} },
       site: { x: 500, z: -13 }, bundle: { visible: false } },
     destinationMarker: { visible: false, position: { set() {} } },
@@ -84,7 +84,7 @@ function setup() {
   const last = source.indexOf('function stealEvidence()', first);
   assert.ok(first >= 0 && last > first);
   vm.runInContext(source.slice(first, last) +
-    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,endStrangerCutscene,updateDynamiteFuse,updateStrangerDestination,nearStrangerDoor,openStrangerDoor,nearStrangerExit,leaveStrangerBuilding,nearDynamiteSite,placeDynamite,startCollapse,collapseTower,finishCollapse}', ctx);
+    ';globalThis.api={nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,endStrangerCutscene,updateDynamiteFuse,updateStrangerDestination,nearStrangerDoor,openStrangerDoor,nearStrangerExit,leaveStrangerBuilding,nearDynamiteSite,placeDynamite,startCollapse,collapseTower,finishCollapse,updateCinematic,updateCollapseResponse,updateTowerDebris}', ctx);
   return ctx;
 }
 
@@ -228,20 +228,44 @@ test('exterior tower collapse cutscene is under five seconds', () => {
   assert.equal(g.S.cin.piecesStarted, false);
 });
 
-test('the tower breaks into visible debris chunks', () => {
+test('the tower falls fully before breaking into debris', () => {
   const g = setup();
   const piece = { mesh: { visible: false, position: { set() {} }, rotation: { set() {} } },
     x: 103, y: 8, z: -130, half: 2, on: false };
   g.strangerDestination.debris = [piece];
-  g.api.collapseTower(g.strangerDestination);
+  g.api.startCollapse();
+  g.api.updateCinematic(2.79);
+  assert.equal(g.strangerDestination.tower.visible, true);
+  assert.ok(g.strangerDestination.tower.rotation.z > 0);
+  assert.equal(piece.mesh.visible, false);
+  g.api.updateCinematic(.02);
   assert.equal(g.strangerDestination.tower.visible, false);
   assert.equal(g.strangerDestination.tbox.h, 3.3);
   assert.equal(piece.mesh.visible, true);
   assert.equal(piece.on, true);
-  assert.equal(g.dispatched.n, 3);
+  assert.equal(g.dispatched, undefined);
+  assert.equal(g.streetScenes.length, 0);
   assert.equal(g.S.heat, 0);
   assert.equal(g.heatCalls || 0, 0);
-  assert.equal(g.collapseSites[0].people.length, 3);
+});
+
+test('emergency services arrive after ten seconds and close the site only after arrival', () => {
+  const g = setup();
+  g.api.collapseTower(g.strangerDestination);
+  g.api.updateCollapseResponse(9.9);
+  assert.equal(g.dispatched, undefined);
+  assert.equal(g.streetScenes.length, 0);
+  g.api.updateCollapseResponse(.11);
+  assert.equal(g.dispatched.n, 3);
+  assert.equal(g.collapseSites[0].vehicles.length, 3);
+  assert.equal(g.streetScenes.length, 0);
+  assert.ok(g.collapseSites[0].people.every(person => !person.visible));
+  g.api.updateCollapseResponse(3.9);
+  assert.equal(g.streetScenes.length, 0);
+  g.api.updateCollapseResponse(.1);
+  assert.equal(g.streetScenes.length, 1);
+  assert.ok(g.collapseSites[0].people.every(person => person.visible));
+  assert.equal(g.heatCalls || 0, 0);
 });
 
 test('collapsing the tower dispatches police without giving the player wanted heat', () => {

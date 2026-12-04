@@ -397,7 +397,11 @@ function buildStrangerBuilding(x,z,w,d,h,side,mat){const bh=Math.max(48,h),tower
  for(let layer=0;layer<4;layer++)for(let ix=0;ix<3;ix++)for(let iz=0;iz<3;iz++){
   const pw=w/3*R(.82,.96),ph=bh/4*R(.82,.96),pd=d/3*R(.82,.96),mesh=new THREE.Mesh(new THREE.BoxGeometry(pw,ph,pd),mat);
   const px=x-w/2+(ix+.5)*w/3,pz=z-d/2+(iz+.5)*d/3,py=.25+(layer+.5)*bh/4;
-  mesh.visible=false;scene.add(mesh);debris.push({mesh,x:px,y:py,z:pz,half:ph/2,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,on:false,settled:false})}
+  mesh.visible=false;scene.add(mesh);debris.push({mesh,x:px,y:py,z:pz,half:pw/2,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,on:false,settled:false})}
+ for(const [count,min,max] of [[90,.6,1.8],[140,.12,.45]])for(let i=0;i<count;i++){
+  const size=R(min,max),mesh=new THREE.Mesh(new THREE.BoxGeometry(size,size*R(.6,1.2),size*R(.6,1.2)),mat);
+  const px=x+R(-w/2,w/2),py=.25+R(0,bh),pz=z+R(-d/2,d/2);
+  mesh.visible=false;scene.add(mesh);debris.push({mesh,x:px,y:py,z:pz,half:size/2,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,on:false,settled:false})}
  const ix=500,iz=0,g=new THREE.Group();g.position.set(ix,0,iz);scene.add(g);
  const wall=MT(0x777e89),floor=MT(0x555b63),door=MT(0x624936),trim=MT(0x292d32),light=new THREE.MeshBasicMaterial({color:0xffe6a0});
  const part=(lx,lz,pw,pd,ph,material)=>{const mesh=mk(BX(pw,ph,pd),material,lx,ph/2,lz,g);addBox(ix+lx,iz+lz,pw,pd,ph);return {mesh,box:boxes[boxes.length-1]}};
@@ -712,8 +716,6 @@ function updateEmergency(dt){for(let i=medicalCalls.length-1;i>=0;i--){const cal
   if(car||officer){s.pendingScene=0;closeCrimeScene(s.x,s.z)}}}
  for(const s of stores)if(s.cordon){s.cordon.t-=dt;if(s.cordon.t<=0){scene.remove(s.cordon.g);const materials=new Set();s.cordon.g.traverse(o=>{if(o.material)materials.add(o.material)});for(const material of materials)material.dispose();s.cordon=null}}
  for(let i=streetScenes.length-1;i>=0;i--){const s=streetScenes[i];s.t-=dt;if(s.t<=0){scene.remove(s.g);const materials=new Set();s.g.traverse(o=>{if(o.material)materials.add(o.material)});for(const material of materials)material.dispose();streetScenes.splice(i,1);if(s.crash){const j=crashSites.indexOf(s.crash);if(j>=0)crashSites.splice(j,1)}}}
- for(let i=collapseSites.length-1;i>=0;i--){const s=collapseSites[i];s.t-=dt;s.lights.forEach((light,j)=>{light.visible=Math.floor(S.t*5+j)%2===0});
-  if(s.t<=0){scene.remove(s.g);for(const person of s.people)scene.remove(person);collapseSites.splice(i,1)}}
  if(!medicalJob){while(medicalQueue.length){const p=medicalQueue.shift();if(p.medical&&(p===P?!p.dead:p.active)){startMedicalJob(p);break}p.medical=false}if(!medicalJob)return}
  const job=medicalJob,p=job.patient;if(job.phase!=='leave'&&(!p.medical||p===P&&p.dead||p!==P&&!p.active)){clearMedicalJob();return}
  job.timer+=dt;
@@ -728,7 +730,7 @@ function updateEmergency(dt){for(let i=medicalCalls.length-1;i>=0;i--){const cal
   const m={x:medic.g.position.x,z:medic.g.position.z,y:medic.g.position.y,yaw:medic.g.rotation.y};moveH(m,dx,dz,4,dt);medic.g.position.set(m.x,m.y,m.z);medic.g.rotation.y=m.yaw;pose(medic,4,dt,'run');
   if(job.timer>45){if(p!==P&&p.dead)chalkOutline(p.x,p.z,p.yaw);clearMedicalJob()}return}
  if(job.phase==='treat'&&job.timer>=4){treatPatient(p);p.medical=false;medic.g.visible=false;job.phase='leave';job.timer=0}}
-function closeCrimeScene(x,z){const collapse=collapseSites.find(q=>Math.hypot(q.x-x,q.z-z)<24);if(collapse){collapse.tape.t=180;return}
+function closeCrimeScene(x,z){const collapse=collapseSites.find(q=>Math.hypot(q.x-x,q.z-z)<24);if(collapse){if(collapse.tape)collapse.tape.t=180;return}
  const crash=crashSites.find(q=>q.reported&&Math.hypot(q.x-x,q.z-z)<8);
  if(crash){const existing=streetScenes.find(q=>q.crash===crash);if(existing){existing.t=60;return}
   const sx=crash.roadZ?crash.rx:crash.x,sz=crash.roadX?crash.rz:crash.z,w=crash.roadZ?9:8,d=crash.roadX?9:8;
@@ -993,34 +995,45 @@ function startCollapse(){const inside=!!S.strangerInterior;S.cin={t:0,len:inside
  if(document.pointerLockElement)document.exitPointerLock();for(const k in K)K[k]=false;M.l=M.r=false}
 function collapseTower(b){if(b.tower.visible===false)return;b.tbox.h=3.3;b.tower.visible=false;
  for(const m of b.tower.userData.extras)m.visible=false;
- for(const d of b.debris){const dx=d.x-b.cx,dz=d.z-b.cz,l=Math.hypot(dx,dz)||1;
-  d.mesh.visible=true;d.mesh.position.set(d.x,d.y,d.z);d.mesh.rotation.set(R(-.08,.08),R(-.08,.08),R(-.08,.08));
+ for(const d of b.debris){const oldX=d.x;d.x=b.cx-(d.y-.25);d.y=.25+b.bw/2+(oldX-b.cx);
+  const dx=d.x-(b.cx-b.bh/2),dz=d.z-b.cz,l=Math.hypot(dx,dz)||1;
+  d.mesh.visible=true;d.mesh.position.set(d.x,d.y,d.z);d.mesh.rotation.set(R(-.08,.08),R(-.08,.08),Math.PI/2+R(-.08,.08));
   d.vx=dx/l*R(2,8)+R(-1.5,1.5);d.vz=dz/l*R(2,8)+R(-1.5,1.5);d.vy=R(2,7);d.wx=R(-5,5);d.wy=R(-5,5);d.wz=R(-5,5);d.on=true}
- startCollapseResponse(b)}
-function startCollapseResponse(b){
- const g=new THREE.Group(),people=[],lights=[],tape=makeSceneTape(b.cx,b.cz,0,b.bw/2+12,b.bd/2+12),sceneTape={x:b.cx,z:b.cz,g:tape,t:180};
- streetScenes.push(sceneTape);
+ collapseSites.push({x:b.cx,z:b.cz,b,phase:'waiting',timer:0,tape:null});alarmAt(b.cx,b.cz,85)}
+function startCollapseResponse(s){const b=s.b;
+ const g=new THREE.Group(),people=[],lights=[],vehicles=[];
  const fireMat=new THREE.MeshStandardMaterial({color:0xc52c20,roughness:.7}),whiteMat=new THREE.MeshStandardMaterial({color:0xe6e8e8,roughness:.7});
  const stripeMat=new THREE.MeshStandardMaterial({color:0xf4d33a}),glass=new THREE.MeshStandardMaterial({color:0x263e50,roughness:.25});
  const tire=MT(0x111114),lampRed=new THREE.MeshBasicMaterial({color:0xff2020}),lampBlue=new THREE.MeshBasicMaterial({color:0x246cff});
- function responderVehicle(x,z,bodyMat,ambulanceUnit){const v=new THREE.Group();v.position.set(x,groundAt(x,z),z);g.add(v);
-  mk(BX(2.5,1.25,4.8),bodyMat,0,1.05,0,v);mk(BX(2.25,.78,1.5),glass,0,1.9,1.05,v);
-  mk(BX(2.45,.12,3.8),ambulanceUnit?stripeMat:fireMat,0,1.15,-.15,v);
-  if(!ambulanceUnit)mk(BX(1.7,.65,2.5),bodyMat,0,2,-1,v);
+ function responderVehicle(x,z,bodyMat,kind){const v=new THREE.Group(),startX=x+(x>b.cx?35:-35);v.position.set(startX,groundAt(startX,z),z);v.rotation.y=x>b.cx?-Math.PI/2:Math.PI/2;g.add(v);
+  vehicles.push({g:v,startX,x,z});
+  mk(BX(2.5,kind==='police'?.8:1.25,4.8),bodyMat,0,1.05,0,v);mk(BX(2.25,.78,1.5),glass,0,1.9,1.05,v);
+  mk(BX(2.45,.12,3.8),kind==='fire'?fireMat:stripeMat,0,1.15,-.15,v);
+  if(kind==='fire')mk(BX(1.7,.65,2.5),bodyMat,0,2,-1,v);
   else{mk(BX(.55,.45,.16),lampRed,-.45,1.8,-1,v);mk(BX(.55,.45,.16),lampBlue,.45,1.8,-1,v)}
   for(const sx of[-1,1])for(const sz of[-1.55,1.55])mk(wheelGeo,tire,sx*1.28,.4,sz,v);
-  const lamp=mk(BX(.9,.2,.3),ambulanceUnit?lampRed:lampBlue,0,2.55,-.2,v);lights.push(lamp)}
- responderVehicle(b.cx+b.bw/2+7,b.cz,fireMat,false);
- responderVehicle(b.cx-b.bw/2-7,b.cz+2,whiteMat,true);
+  const lamp=mk(BX(.9,.2,.3),kind==='ambulance'?lampRed:lampBlue,0,2.55,-.2,v);lights.push(lamp)}
+ responderVehicle(b.cx+b.bw/2+7,b.cz,fireMat,'fire');
+ responderVehicle(b.cx-b.bw/2-7,b.cz+2,whiteMat,'ambulance');
+ responderVehicle(b.cx+b.bw/2+7,b.cz-7,MT(0x1e2d45),'police');
  scene.add(g);
  for(const [x,z,shirt,pants,hat] of [
   [b.cx+b.bw/2+3,b.cz+3,0xe85a24,0x26313b,'cap'],
   [b.cx+b.bw/2+2,b.cz-3,0xe85a24,0x26313b,'cap'],
-  [b.cx-b.bw/2-5,b.cz+5,0xf2f2ed,0x245d83,'cap']]){
-  const h=makeHuman({shirt,pants,hat,hatc:0xe8c744});scene.add(h.g);h.g.position.set(x,groundAt(x,z),z);h.g.rotation.y=Math.atan2(b.cx-x,b.cz-z);pose(h,0,0,'up');people.push(h.g)}
- collapseSites.push({x:b.cx,z:b.cz,g,people,lights,t:180,tape:sceneTape});
- alarmAt(b.cx,b.cz,85);dispatch(b.cx,b.cz,3)
-}
+  [b.cx-b.bw/2-5,b.cz+5,0xf2f2ed,0x245d83,'cap'],
+  [b.cx+b.bw/2+3,b.cz-7,0x1f3d8a,0x13213f,'cap']]){
+  const h=makeHuman({shirt,pants,hat,hatc:0xe8c744});scene.add(h.g);h.g.position.set(x,groundAt(x,z),z);h.g.rotation.y=Math.atan2(b.cx-x,b.cz-z);h.g.visible=false;pose(h,0,0,'up');people.push(h.g)}
+ Object.assign(s,{g,people,lights,vehicles,phase:'arriving',timer:0});dispatch(b.cx,b.cz,3)}
+function updateCollapseResponse(dt){for(let i=collapseSites.length-1;i>=0;i--){const s=collapseSites[i];
+ if(s.phase==='waiting'){s.timer+=dt;if(s.timer>=10)startCollapseResponse(s);continue}
+ s.lights.forEach((light,j)=>{light.visible=Math.floor((S.t||0)*5+j)%2===0});
+ if(s.phase==='arriving'){s.timer+=dt;const k=Math.min(1,s.timer/4);
+  for(const v of s.vehicles){const x=v.startX+(v.x-v.startX)*k;v.g.position.set(x,groundAt(x,v.z),v.z)}
+  if(k===1){for(const person of s.people)person.visible=true;const b=s.b;
+   const x=b.cx-b.bh/2,w=b.bh/2+b.bw/2+8,d=b.bd/2+12,tape=makeSceneTape(x,b.cz,0,w,d);
+   s.tape={x,z:b.cz,g:tape,t:180};streetScenes.push(s.tape);s.phase='closed';s.timer=180;toast('Emergency crews closed the collapse site')}
+  continue}
+ s.timer-=dt;if(s.timer<=0){scene.remove(s.g);for(const person of s.people)scene.remove(person);collapseSites.splice(i,1)}}}
 function updateTowerDebris(dt){for(const d of strangerDestination.debris){if(!d.on)continue;
   d.vy-=22*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
   const floor=groundAt(d.x,d.z)+.03+d.half;
@@ -1033,7 +1046,7 @@ function finishCollapse(){const c=S.cin,b=strangerDestination;S.cin=null;$('cutb
  S.state='play';if(!S.noLock)reLock();
  const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,dp=Math.hypot(x-b.cx,z-b.cz);
  if(dp<30)hurtPlayer(Math.round(200*(1-dp/30)),'dynamite');
- S.cash+=5000;toast('Building destroyed: +$5000 — emergency crews dispatched')}
+ S.cash+=5000;toast('Building destroyed: +$5000')}
 function updateCinematic(dt){const c=S.cin;c.t+=dt;const b=strangerDestination,t=c.t,k=Math.min(1,t/c.len);
  if(c.inside){const p=P.y+1.65,sh=.02+.3*k*k,ya=c.yaw+Math.sin(t*.9)*1.3+(t>5?(t-5)*.4:0),pi=t>4?Math.min(.9,(t-4)*.4):Math.sin(t*1.3)*.15;
   camera.position.set(P.x+(Math.random()-.5)*sh,p+(Math.random()-.5)*sh,P.z+(Math.random()-.5)*sh);
@@ -1043,14 +1056,15 @@ function updateCinematic(dt){const c=S.cin;c.t+=dt;const b=strangerDestination,t
   if(c.booms<Math.floor(t*1.5)){c.booms++;sfx.crunch(1);sfx.boom(.6)}
   $('blackout').style.opacity=Math.max(0,Math.min(1,(t-(c.len-1.2))/1.2))}
  else{const bcx=-112+56*Math.round((b.cx+112)/56),bcz=-112+56*Math.round((b.cz+112)/56),bx=bcx+Math.sign(b.cx-bcx||1)*28,bz=bcz-b.side*28;
-  camera.position.set(bx+(Math.random()-.5)*.15*k,8+k*2,bz);camera.lookAt(b.cx,b.bh*.48*(1-Math.min(1,t/1.4)),b.cz);
-  if(t<.8){const j=.4*t/.8;b.tower.position.x=b.cx+(Math.random()-.5)*j;b.tower.position.z=b.cz+(Math.random()-.5)*j}
-  if(!c.piecesStarted&&t>=.8){c.piecesStarted=true;collapseTower(b);sfx.boom(1);S.shake=Math.min(1,S.shake+.65);
+  const fall=Math.min(1,Math.max(0,(t-.4)/2.4)),angle=Math.PI/2*fall*fall;
+  camera.position.set(bx+(Math.random()-.5)*.15*k,8+k*2,bz);camera.lookAt(b.cx-Math.sin(angle)*b.bh*.4,.25+Math.cos(angle)*b.bh*.4,b.cz);
+  if(!c.piecesStarted){b.tower.rotation.z=angle;b.tower.position.x=b.cx-Math.sin(angle)*b.bh/2;b.tower.position.y=.25+Math.cos(angle)*b.bh/2+Math.sin(angle)*b.bw/2;
+   if(fall>0)for(const m of b.tower.userData.extras)m.visible=false}
+  if(!c.piecesStarted&&fall>=1){c.piecesStarted=true;collapseTower(b);sfx.boom(1);S.shake=Math.min(1,S.shake+.65);
    for(let i=0;i<110;i++)emit(poolFire,b.cx+R(-b.bw/2,b.bw/2),R(0,Math.min(12,b.bh)),b.cz+R(-b.bd/2,b.bd/2),R(-9,9),R(2,12),R(-9,9),R(.7,1.5),pick([0xff5a00,0xffaa22,0xffdd55]))}
   if(c.piecesStarted){for(let i=0;i<10;i++){emit(poolBSmoke,b.cx+R(-b.bw/2-5,b.bw/2+5),R(0,8),b.cz+R(-b.bd/2-5,b.bd/2+5),R(-2,2),R(.5,3),R(-2,2),R(2,4));emit(poolRubble,b.cx+R(-b.bw/2,b.bw/2),R(0,8),b.cz+R(-b.bd/2,b.bd/2),R(-5,5),R(1,5),R(-5,5),R(1,2),pick([0x888888,0x777777,0x9a948a]))}}
   if(c.piecesStarted&&Math.random()<.3){sfx.crunch(1);S.hitstop=0}}
  if(!c.piecesStarted&&c.inside&&t>=.8){c.piecesStarted=true;collapseTower(b)}
- updateTowerDebris(dt);
  updateFx(dt);if(t>=c.len)finishCollapse()}
 function stealEvidence(){if(!nearEvidence())return;const e=station.evidence;e.taken=true;e.mesh.visible=false;S.cash+=e.value;addHeat(1.5,2);toast('Evidence stolen: +$'+e.value)}
 function openShop(){S.state='shop';P.aim=false;$('shop').style.display='flex';$('shopcash').textContent='Cash: $'+Math.floor(S.cash);if(document.pointerLockElement)document.exitPointerLock()}
@@ -1430,6 +1444,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=Math.max(0,(now-l
  if(S.state==='play')dayClock=(dayClock+elapsed)%1200;
  if(S.cut!=null){S.cut+=elapsed;if(S.cut>=CUT_LEN)endStrangerCutscene()}
  if(S.state==='cin'){try{updateCinematic(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}S.cin&&(S.cin.t=S.cin.len)}}else if(S.hitstop>0)S.hitstop-=dt;else if(S.state==='play'||S.state==='dead'){try{step(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}}}
+ updateTowerDebris(dt);updateCollapseResponse(dt);
  updateSignals();updateCamera(dt);updateWeather(elapsed);updateDayCycle(dayClock);updateHud();drawRadar();try{audioFrame()}catch(err){}
  renderer.render(scene,camera)}
 
