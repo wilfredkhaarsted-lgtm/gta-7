@@ -453,14 +453,11 @@ function buildStation(s){const g=new THREE.Group(),wall=MT(0x31445b),floor=MT(0x
  const evidence=new THREE.Group();evidence.position.set(-4,.35,14);g.add(evidence);mk(BX(1.4,.8,.8),MT(0x99753b),0,.4,0,evidence);mk(BX(1.1,.08,.3),MT(0xffd23c),0,.82,0,evidence);
  s.evidence={x:s.x-4,z:s.z+14,value:5000,mesh:evidence,taken:false}}
 function buildStrangerBuilding(x,z,w,d,h,side,mat){const bh=Math.max(48,h),tower=building(x,z,w,d,bh,mat),tbox=boxes[boxes.length-1],debris=[];
- for(let layer=0;layer<4;layer++)for(let ix=0;ix<3;ix++)for(let iz=0;iz<3;iz++){
-  const pw=w/3*R(.82,.96),ph=bh/4*R(.82,.96),pd=d/3*R(.82,.96),mesh=new THREE.Mesh(new THREE.BoxGeometry(pw,ph,pd),mat);
-  const px=x-w/2+(ix+.5)*w/3,pz=z-d/2+(iz+.5)*d/3,py=.25+(layer+.5)*bh/4;
-  mesh.visible=false;scene.add(mesh);debris.push({mesh,x:px,y:py,z:pz,half:pw/2,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,on:false,settled:false})}
- for(const [count,min,max] of [[90,.6,1.8],[140,.12,.45]])for(let i=0;i<count;i++){
-  const size=R(min,max),mesh=new THREE.Mesh(new THREE.BoxGeometry(size,size*R(.6,1.2),size*R(.6,1.2)),mat);
+ const brickMat=new THREE.MeshStandardMaterial({color:0x9a4a38,roughness:.9}),brickGeo=new THREE.BoxGeometry(.9,.4,.45);
+ for(let i=0;i<300;i++){
+  const k=R(.8,1.5),mesh=new THREE.Mesh(brickGeo,brickMat);mesh.scale.setScalar(k);
   const px=x+R(-w/2,w/2),py=.25+R(0,bh),pz=z+R(-d/2,d/2);
-  mesh.visible=false;scene.add(mesh);debris.push({mesh,x:px,y:py,z:pz,half:size/2,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,on:false,settled:false})}
+  mesh.visible=false;scene.add(mesh);debris.push({mesh,x:px,y:py,z:pz,half:.2*k,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,on:false,settled:false})}
  const ix=500,iz=0,g=new THREE.Group();g.position.set(ix,0,iz);scene.add(g);
  const wall=MT(0x777e89),floor=MT(0x555b63),door=MT(0x624936),trim=MT(0x292d32),light=new THREE.MeshBasicMaterial({color:0xffe6a0});
  const part=(lx,lz,pw,pd,ph,material)=>{const mesh=mk(BX(pw,ph,pd),material,lx,ph/2,lz,g);addBox(ix+lx,iz+lz,pw,pd,ph);return {mesh,box:boxes[boxes.length-1]}};
