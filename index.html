@@ -281,12 +281,47 @@ function bloodAt(x,y,z,dx,dz,n=RI(15,25)){for(let i=0;i<n;i++)emit(poolBlood,x,y
 // ---------- humans ----------
 const humans=[],cars=[],stores=[];
 const gunMat=MT(0x15151a),flashMat=new THREE.MeshBasicMaterial({color:0xffdd66});
+const hairCols=[0x1a1410,0x3b2616,0x6b4a2a,0xb08a4a,0x8a8a8a,0x0d0d0d];
+const fixCol=c=>c<=0xfff?(((c>>8&15)*17)<<16)|(((c>>4&15)*17)<<8)|((c&15)*17):c;
+const cssCol=c=>'#'+c.toString(16).padStart(6,'0');
+const humanTexCache={};
+function faceMat(skin,hair,beard,shades){const key='f'+skin+'_'+hair+'_'+beard+'_'+shades;if(humanTexCache[key])return humanTexCache[key];
+ const t=canvasTex(64,64,(c)=>{c.fillStyle=cssCol(skin);c.fillRect(0,0,64,64);c.fillStyle='rgba(0,0,0,.08)';c.fillRect(0,50,64,14);
+  if(beard){c.fillStyle=cssCol(hair);c.globalAlpha=.85;c.fillRect(6,40,52,24);c.globalAlpha=1;c.fillStyle='rgba(255,255,255,.2)';c.fillRect(24,46,16,5);c.fillStyle='#5a2b2b';c.fillRect(24,50,16,3)}
+  else{c.fillStyle='#7a3b3b';c.fillRect(23,47,18,4);c.fillStyle='#a85a5a';c.fillRect(23,47,18,2)}
+  c.fillStyle=cssCol(hair);c.fillRect(10,19,17,4);c.fillRect(37,19,17,4);c.fillRect(0,0,64,10);
+  c.fillStyle='rgba(0,0,0,.2)';c.fillRect(29,28,6,17);c.fillRect(27,42,10,3);
+  if(shades){c.fillStyle='#0a0a0e';c.fillRect(7,26,22,11);c.fillRect(35,26,22,11);c.fillRect(29,28,6,3);c.fillStyle='rgba(120,170,255,.5)';c.fillRect(10,28,8,3);c.fillRect(38,28,8,3)}
+  else{for(const x of[10,38]){c.fillStyle='#f4f4f4';c.fillRect(x,27,17,10);c.fillStyle='#4a3a2a';c.fillRect(x+5,27,8,10);c.fillStyle='#000';c.fillRect(x+7,29,4,6);c.fillStyle='#fff';c.fillRect(x+7,29,2,2);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x,27,17,2)}}});
+ t.magFilter=THREE.NearestFilter;return humanTexCache[key]=new THREE.MeshStandardMaterial({map:t,roughness:.8})}
+function shirtMat(col,print){const key='s'+col+'_'+print;if(humanTexCache[key])return humanTexCache[key];
+ const light=cssCol(col),dark='rgba(0,0,0,.28)',acc=pick(['#ffffff','#ffd23c','#ff4d4d','#38d1ff','#7dff6a']);
+ const t=canvasTex(64,72,(c)=>{c.fillStyle=light;c.fillRect(0,0,64,72);
+  if(print==='stripes'){for(let y=6;y<72;y+=14){c.fillStyle=acc;c.fillRect(0,y,64,6)}}
+  else if(print==='logo'){c.fillStyle=acc;c.beginPath();c.arc(32,34,15,0,6.283);c.fill();c.fillStyle=light;c.font='bold 22px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('LS',32,35)}
+  else if(print==='skull'){c.fillStyle='#e8e8e8';c.beginPath();c.arc(32,30,13,0,6.283);c.fill();c.fillRect(24,38,16,12);c.fillStyle='#111';c.fillRect(24,26,6,7);c.fillRect(34,26,6,7);c.fillRect(30,36,4,4);for(let x=26;x<40;x+=4)c.fillRect(x,44,2,6)}
+  else if(print==='graphic'){const g=c.createLinearGradient(0,14,0,58);g.addColorStop(0,'#ff3d81');g.addColorStop(1,'#ffb347');c.fillStyle=g;c.beginPath();c.arc(32,40,16,Math.PI,0);c.fill();c.fillStyle='#ffe066';c.fillRect(8,40,48,3);c.fillStyle='#2aa9ff';c.fillRect(14,46,36,3);c.fillRect(20,52,24,3);c.fillStyle='#fff';c.font='bold 9px Arial';c.textAlign='center';c.fillText('LOS SANTIAGO',32,14)}
+  else if(print==='uniform'){c.fillStyle='rgba(255,255,255,.18)';c.fillRect(0,0,64,6);c.fillStyle='#f2c230';c.fillRect(40,16,12,14);c.fillStyle='#111';c.font='bold 8px Arial';c.textAlign='center';c.fillText('LSPD',16,22);c.fillStyle='rgba(0,0,0,.4)';c.fillRect(30,0,4,72)}
+  else if(print==='vest'){c.fillStyle='#0b0b0d';c.fillRect(6,4,52,64);c.fillStyle='#2a2f36';for(let y=12;y<60;y+=16)c.fillRect(10,y,44,10);c.fillStyle='#e8e8e8';c.font='bold 10px Arial';c.textAlign='center';c.fillText('SWAT',32,64)}
+  else{c.fillStyle=dark;c.beginPath();c.moveTo(22,0);c.lineTo(32,14);c.lineTo(42,0);c.fill()}
+  c.fillStyle='rgba(0,0,0,.18)';c.fillRect(0,0,4,72);c.fillRect(60,0,4,72);c.fillStyle=dark;c.fillRect(0,66,64,6)});
+ return humanTexCache[key]=new THREE.MeshStandardMaterial({map:t,roughness:.85})}
+const printKinds=['stripes','logo','graphic','plain','plain','vneck'];
 function makeHuman(o){const g=new THREE.Group(),body=new THREE.Group(),inn=new THREE.Group();g.add(body);body.add(inn);body.position.y=.9;inn.position.y=-.9;
- const skin=MT(o.skin??0xd9a77f),shirt=MT(o.shirt),pants=MT(o.pants??0x222831);
- mk(BX(.62,.7,.34),shirt,0,1.25,0,inn);const head=mk(BX(.34,.34,.34),skin,0,1.78,0,inn);
- mk(BX(.05,.05,.02),MT(0x111111),-.08,1.8,.175,inn);mk(BX(.05,.05,.02),MT(0x111111),.08,1.8,.175,inn);
- const limb=(w,l,m,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);inn.add(p);mk(BX(w,l,w+.02),m,0,-l/2,0,p);return p};
- const legL=limb(.25,.85,pants,-.16,.85),legR=limb(.25,.85,pants,.16,.85),armL=limb(.2,.62,shirt,-.42,1.55),armR=limb(.2,.62,shirt,.42,1.55);
+ o=Object.assign({},o);o.shirt=fixCol(o.shirt);if(o.pants!=null)o.pants=fixCol(o.pants);if(o.hatc!=null)o.hatc=fixCol(o.hatc);
+ const skin=MT(o.skin??0xd9a77f),shirt=MT(o.shirt),pants=MT(o.pants??0x222831),print=o.print||(o.badge?'uniform':o.hat==='swat'?'vest':pick(printKinds));
+ const hair=o.hair??pick(hairCols),sk=o.skin??0xd9a77f;
+ const sm=shirtMat(o.shirt,print),torso=mk(BX(.62,.7,.34),shirt,0,1.25,0,inn);
+ const pf=mk(new THREE.PlaneGeometry(.6,.68),sm,0,1.25,.172,inn),pb=mk(new THREE.PlaneGeometry(.6,.68),sm,0,1.25,-.172,inn);pb.rotation.y=Math.PI;
+ const head=mk(BX(.34,.34,.34),skin,0,1.78,0,inn);
+ const face=mk(new THREE.PlaneGeometry(.33,.33),faceMat(sk,hair,o.beard??(Math.random()<.22),!!o.shades),0,1.78,.172,inn);
+ mk(BX(.12,.14,.12),skin,0,1.55,0,inn);
+ const belt=mk(BX(.64,.07,.36),MT(0x15110d),0,.9,0,inn);mk(BX(.09,.06,.02),MT(0xcfae2e,0x443300),0,.9,.19,inn);
+ if(o.hat!=='beanie'&&o.hat!=='swat'){const hm=MT(hair);mk(BX(.36,.1,.36),hm,0,1.97,-.01,inn);mk(BX(.36,.3,.08),hm,0,1.8,-.17,inn);mk(BX(.05,.14,.3),hm,-.18,1.82,0,inn);mk(BX(.05,.14,.3),hm,.18,1.82,0,inn)}
+ const limb=(w,l,m,x,y,shoe)=>{const p=new THREE.Group();p.position.set(x,y,0);inn.add(p);mk(BX(w,l,w+.02),m,0,-l/2,0,p);if(shoe)mk(BX(w+.03,.1,w+.18),shoe,0,-l+.04,.05,p);return p};
+ const shoeM=MT(pick([0xf0f0f0,0x1a1a1a,0x8a5a2a,0xc23b3b]));
+ const legL=limb(.25,.85,pants,-.16,.85,shoeM),legR=limb(.25,.85,pants,.16,.85,shoeM),armL=limb(.2,.62,shirt,-.42,1.55),armR=limb(.2,.62,shirt,.42,1.55);
+ for(const a of[armL,armR])mk(BX(.18,.2,.2),skin,0,-.52,0,a);
  const handR=new THREE.Group();handR.position.set(0,-.62,0);armR.add(handR);mk(BX(.16,.16,.16),skin,0,0,0,handR);
  const hc=o.hatc??0x111111;
  if(o.hat==='beanie'){mk(BX(.38,.14,.38),MT(hc),0,1.99,0,inn);mk(BX(.4,.06,.4),MT(hc),0,1.93,0,inn)}
@@ -529,7 +564,7 @@ function dropCash(x,y,z,v){const p=pickups.find(q=>!q.on);if(!p)return;p.on=true
 
 // ---------- player / rules ----------
 const WEP=[{n:'FISTS',ic:'👊',dmg:12,cd:.38,range:1.9},{n:'BAT',ic:'🏏',dmg:32,cd:.5,range:2.4},{n:'PISTOL',ic:'🔫',dmg:26,cd:.42,max:150,sp:.012,hip:.05},{n:'SMG',ic:'SMG',dmg:12,cd:.085,max:400,auto:1,sp:.02,hip:.075}];
-const P={x:10,z:19.5,y:.25,vy:0,vx:0,vz:0,face:Math.PI,hp:100,max:100,armor:0,car:null,h:makeHuman({shirt:0x15151c,pants:0x1b1b22,hat:'beanie',hood:true,hatc:0x0a0a0a}),wep:0,owned:[1,0,0,0],ammo:[0,0,0,0],cool:0,swing:0,swHit:false,aim:false,onGround:true,jack:null,yaw:0,pitch:.3,idleLook:9,dead:false,sprayT:0,robCue:0,tg:0};
+const P={x:10,z:19.5,y:.25,vy:0,vx:0,vz:0,face:Math.PI,hp:100,max:100,armor:0,car:null,h:makeHuman({shirt:0x2d3340,pants:0x1f2a44,hat:'beanie',hood:true,hatc:0x111118,print:'skull',beard:true,hair:0x1a1410}),wep:0,owned:[1,0,0,0],ammo:[0,0,0,0],cool:0,swing:0,swHit:false,aim:false,onGround:true,jack:null,yaw:0,pitch:.3,idleLook:9,dead:false,sprayT:0,robCue:0,tg:0};
 scene.add(P.h.g);P.mlight=new THREE.PointLight(0xffcc66,0,16,2);P.mlight.position.set(0,-.55,0);P.h.handR.add(P.mlight);P.h.twoHand=true;
 const stars=()=>S.heat<=.001?0:Math.min(5,Math.ceil(S.heat-1e-6));
 function applyHeat(v,cap=5){if(S.heat<cap)S.heat=Math.min(cap,S.heat+v);S.calm=0}
