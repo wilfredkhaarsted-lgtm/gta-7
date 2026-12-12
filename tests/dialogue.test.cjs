@@ -62,7 +62,7 @@ function setup() {
     groundAt: () => 0.25,
     clearLine: () => true,
     exitCar() { ctx.P.car = null; },
-    settings: { volume: 0.6 },
+    settings: { volume: 0.6 }, location: { protocol: 'https:' },
     document: {
       pointerLockElement: null,
       createElement() {
