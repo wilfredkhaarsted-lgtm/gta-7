@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Los Santiago - Open World Crime Sandbox</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;user-select:none}html,body{margin:0;height:100%;overflow:hidden;background:#05070d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none}#hud::before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.38) 100%)}
 #radar{position:absolute;left:18px;bottom:18px;width:190px;height:190px;border-radius:50%;border:3px solid #cfd4dc;box-shadow:0 0 14px #000;background:#111}
 #bars{position:absolute;left:18px;bottom:218px;width:190px}
 .bar{height:11px;background:#000a;border:1px solid #000;margin-top:4px}.bar i{display:block;height:100%;width:100%;background:#3fbf4f}.bar.arm i{background:#5aa0ff}
@@ -134,6 +134,14 @@ const envTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height
  const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;
  try{const pm=new THREE.PMREMGenerator(renderer),rt=pm.fromEquirectangular(t);t.dispose();pm.dispose();return rt.texture}catch(e){return null}})();
 const nightSky=new THREE.Color(0x0b1020),daySky=new THREE.Color(0x80b8e4);
+const _skyW=new THREE.Color(),_skyT=new THREE.Color(),skyU={top:{value:new THREE.Color(0x1d4f9a)},hor:{value:new THREE.Color(0xbcd8ee)},sunDir:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(0xffd9a0)}},
+ skyDome=new THREE.Mesh(new THREE.SphereGeometry(900,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
+  fragmentShader:'varying vec3 vP;uniform vec3 top;uniform vec3 hor;uniform vec3 sunDir;uniform vec3 sunC;void main(){float h=clamp(vP.y,0.,1.);vec3 c=mix(hor,top,pow(h,.55));float s=max(dot(normalize(vP),sunDir),0.);c+=sunC*(pow(s,6.)*.35+pow(s,64.)*.5);gl_FragColor=vec4(c,1.);}'}));
+skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
+const starGeo=new THREE.BufferGeometry(),starPos=new Float32Array(900);for(let i=0;i<300;i++){const a=Math.random()*6.283,e=Math.acos(Math.random()*.95+.05)*.9,r=850;starPos[i*3]=Math.cos(a)*Math.sin(e)*r;starPos[i*3+1]=Math.cos(e)*r;starPos[i*3+2]=Math.sin(a)*Math.sin(e)*r}
+starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+const starPts=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));starPts.frustumCulled=false;scene.add(starPts);
 const weatherNames=['clear','cloudy','rain'],weather={type:pick(weatherNames),cover:0,target:0,rain:0,rainTarget:0,timer:R(45,100)};
 weather.target=weather.type==='clear'?0:weather.type==='cloudy'?.58:.78;
 weather.rainTarget=weather.type==='rain'?1:0;
@@ -166,6 +174,7 @@ function updateDayCycle(time){const cycle=dayCycle(time),x=cycle.x,y=cycle.y,d=c
  sun.castShadow=y>.12&&weather.cover<.7;
  sunDisc.position.set(camera.position.x+x*400,camera.position.y+y*400,camera.position.z+100);
  moonDisc.position.set(camera.position.x-x*400,camera.position.y-y*400,camera.position.z-100);
+ skyDome.position.copy(camera.position);starPts.position.copy(camera.position);skyU.hor.value.copy(skyTint).lerp(_skyW.set(1,.55,.3),Math.max(0,1-Math.abs(y)*4)*.35*d);skyU.top.value.setRGB(.05,.06,.14).lerp(_skyT.set(.1,.3,.62),d).lerp(weatherSky,weather.cover*.7);skyU.sunDir.value.set(x,y,-.25).normalize();skyU.sunC.value.setRGB(1,.82,.55).multiplyScalar(d*(1-weather.cover*.8));starPts.material.opacity=Math.max(0,1-d*2.2)*(1-weather.cover);
  sunDisc.visible=y>0;moonDisc.visible=y<0}
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
@@ -436,6 +445,7 @@ function carStep(c,dt){const dead=c.hp<=0;
  c.fillStyle='#f0f0ea';for(const r of ROADS){c.fillRect(-150,r-7.9,300,.18);c.fillRect(-150,r+7.72,300,.18);c.fillRect(r-7.9,-150,.18,300);c.fillRect(r+7.72,-150,.18,300)}},true);
  tex.anisotropy=16;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
  const m=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({map:tex,roughness:.78,metalness:.05}));m.rotation.x=-Math.PI/2;scene.add(m)})();const slabMat=new THREE.MeshStandardMaterial({color:0x6d6f76,roughness:.95}),curbMat=MT(0x8a8c92);
+const tileTex=canvasTex(256,256,(c)=>{c.fillStyle='#74767d';c.fillRect(0,0,256,256);for(let i=0;i<3000;i++){const v=RI(90,140);c.fillStyle=`rgba(${v},${v},${v+4},.18)`;c.fillRect(R(0,256),R(0,256),2,2)}c.strokeStyle='rgba(30,30,36,.55)';c.lineWidth=2;for(let k=0;k<=256;k+=64){c.beginPath();c.moveTo(k,0);c.lineTo(k,256);c.stroke();c.beginPath();c.moveTo(0,k);c.lineTo(256,k);c.stroke()}},true);tileTex.repeat.set(10,10);slabMat.map=tileTex;slabMat.color.set(0xffffff);slabMat.roughness=.85;
 for(let i=0;i<5;i++)for(let j=0;j<5;j++){mk(BX(40,.25,40),slabMat,bc(i),.125,bc(j),scene)}
 for(const [x,z,w,d] of [[0,-170,400,20],[0,170,400,20],[-170,0,20,400],[170,0,20,400]])addBox(x,z,w,d,60);
 function building(cx,cz,w,d,h,mat){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv;
@@ -1550,5 +1560,8 @@ addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','Ar
   if(n===1){if(P.wep===1||!P.owned[1])P.wep=0;else P.wep=1}else if(n===2||n===3){if(P.owned[n])P.wep=n;else toast('You don\'t own that weapon — visit Ammu-Nation')}}});
 addEventListener('keyup',e=>{K[e.code]=false});
 requestAnimationFrame(frame);
-window.G={S,P,K,M,cars,humans,stores,station,civs,traffic,copCars,swatCars,blockCars,footCops,swatFoot,strips,pickups,lampData,hydData,step,tryEnter,exitCar,buy,openShop,closeShop,startPlay,stars,addHeat,hurt,fire,spawnCruiser,deployStrip,deployBlock,manageCops,respawn,die,updateCamera,weather,updateWeather,wins,cams,patrolCars,patrolFoot,hurtCar,shatterWindow,explode,witnessTick,dispatch,crackWall,shootCam,resetCar,nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateCinematic,startCollapse,startCollapseResponse,stranger,strangerDestination,updateStrangerDestination,placeDynamite,openStrangerDoor,leaveStrangerBuilding,updateDynamiteFuse,endStrangerCutscene,camera,rayWorld};
+(function buildTrees(){const spots=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++){const cx=bc(i),cz=bc(j);for(const [lx,lz] of [[19.4,12],[19.4,-13],[-19.4,13],[-19.4,-12],[12,19.4],[-13,19.4],[13,-19.4],[-12,-19.4]]){const x=cx+lx,z=cz+lz;if(boxes.some(b=>x>b.x0-1.6&&x<b.x1+1.6&&z>b.z0-1.6&&z<b.z1+1.6))continue;if(stores.some(s=>Math.hypot(s.x-x,s.z-z)<9))continue;spots.push([x,z])}}
+ const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.2,2.6,6),MT(0x5a3f28),spots.length),leaf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.5,1),new THREE.MeshStandardMaterial({color:0x2f7a35,roughness:.9,flatShading:true}),spots.length),leaf2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.1,1),new THREE.MeshStandardMaterial({color:0x3d9444,roughness:.9,flatShading:true}),spots.length),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1),m=new THREE.Matrix4();
+ spots.forEach(([x,z],i)=>{const k=R(.85,1.25);sc.set(1,k,1);trunk.setMatrixAt(i,m.compose(v.set(x,.25+1.3*k,z),q,sc));sc.set(k,k*.9,k);leaf.setMatrixAt(i,m.compose(v.set(x,.25+3.4*k,z),q,sc));sc.set(k,k,k);leaf2.setMatrixAt(i,m.compose(v.set(x+.5,.25+4.5*k,z-.3),q,sc));addBox(x,z,.5,.5,3)});
+ for(const o of[trunk,leaf,leaf2]){o.castShadow=true;o.frustumCulled=false;scene.add(o)}})();window.G={S,P,K,M,cars,humans,stores,station,civs,traffic,copCars,swatCars,blockCars,footCops,swatFoot,strips,pickups,lampData,hydData,step,tryEnter,exitCar,buy,openShop,closeShop,startPlay,stars,addHeat,hurt,fire,spawnCruiser,deployStrip,deployBlock,manageCops,respawn,die,updateCamera,weather,updateWeather,wins,cams,patrolCars,patrolFoot,hurtCar,shatterWindow,explode,witnessTick,dispatch,crackWall,shootCam,resetCar,nearStranger,openStrangerDialogue,answerStranger,closeStrangerDialogue,updateCinematic,startCollapse,startCollapseResponse,stranger,strangerDestination,updateStrangerDestination,placeDynamite,openStrangerDoor,leaveStrangerBuilding,updateDynamiteFuse,endStrangerCutscene,camera,rayWorld};
 </script></body></html>
