@@ -269,9 +269,10 @@ const vox=new THREE.BoxGeometry(.14,.14,.14);
 const poolBlood=makePool(280,vox,0x9b0f1a,16,.35),poolWater=makePool(360,new THREE.BoxGeometry(.1,.1,.1),0x9fd8ff,14,0),poolSpark=makePool(140,new THREE.BoxGeometry(.07,.07,.07),0xffcc55,8,.3),
  poolSmoke=makePool(120,new THREE.BoxGeometry(.6,.6,.6),0x555555,-1.5,0,{alpha:.35,grow:2.5}),poolCase=makePool(50,new THREE.BoxGeometry(.05,.05,.1),0xd4a437,18,.4),poolPaint=makePool(200,vox,0xffffff,8,0);
 const triG=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.13,0,-.1,.13,0,-.1,0,0,.15]),3));g.computeVertexNormals();return g})();
-const poolGlass=makePool(320,triG,0xbfe0ff,16,.25,{spin:1,dbl:1,alpha:.75}),poolRubble=makePool(220,new THREE.BoxGeometry(.2,.2,.2),0x888888,17,.3,{spin:1}),
+const poolGlass=makePool(320,triG,0xbfe0ff,16,.25,{spin:1,dbl:1,alpha:.75}),poolRubble=makePool(220,new THREE.BoxGeometry(.2,.2,.2),0x888888,17,.3),
  poolDust=makePool(140,new THREE.BoxGeometry(.7,.7,.7),0xb7b0a2,-.4,0,{alpha:.28,grow:2.2}),poolFire=makePool(320,new THREE.BoxGeometry(.38,.38,.38),0xff8800,-3,0,{grow:-.85}),
- poolBSmoke=makePool(160,new THREE.BoxGeometry(.8,.8,.8),0x111111,-1.2,0,{alpha:.55,grow:3});
+ poolBSmoke=makePool(160,new THREE.BoxGeometry(.8,.8,.8),0x111111,-1.2,0,{alpha:.55,grow:3}),
+ poolCollapse=makePool(6000,new THREE.BoxGeometry(1.4,1.4,1.4),0x8a857c,-.35,0,{alpha:.42,grow:4.5});
 const decals=[];const decGeo=new THREE.CircleGeometry(1,14);decGeo.rotateX(-Math.PI/2);
 for(let i=0;i<40;i++){const m=new THREE.Mesh(decGeo,new THREE.MeshBasicMaterial({color:0x5a0508,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.visible=false;scene.add(m);decals.push({m,life:0})}
 let decN=0;function decal(x,z){const d=decals[decN++%decals.length];d.life=22;d.m.visible=true;d.m.position.set(x,groundAt(x,z)+.02,z);const s=R(.5,1.3);d.m.scale.set(s*R(.8,1.3),1,s);d.m.rotation.y=R(0,6.28)}
@@ -864,7 +865,7 @@ function updatePickups(dt){for(const p of pickups){if(!p.on)continue;p.t+=dt;p.m
  if(Math.abs(px-p.x)<1.8&&Math.abs(pz-p.z)<1.8&&(P.car||Math.abs(P.y+1-p.y)<2.2)){p.on=false;p.m.visible=false;S.cash+=p.v;sfx.chime();toast('+$'+p.v,900)}else if(p.t>60){p.on=false;p.m.visible=false}}}
 function updateFx(dt){for(const t of tracers)if(t.t>0){t.t-=dt;if(t.t<=0)t.m.visible=false}
  for(const d of decals)if(d.life>0){d.life-=dt;d.m.material.opacity=Math.min(.85,d.life/6*.85);if(d.life<=0)d.m.visible=false}
- for(const p of[poolBlood,poolWater,poolSpark,poolSmoke,poolCase,poolPaint,poolGlass,poolRubble,poolDust,poolFire,poolBSmoke])stepPool(p,dt)}
+ for(const p of[poolBlood,poolWater,poolSpark,poolSmoke,poolCase,poolPaint,poolGlass,poolRubble,poolDust,poolFire,poolBSmoke,poolCollapse])stepPool(p,dt)}
 
 // ---------- player actions ----------
 Object.assign(P,{kx:0,kz:0,flashT:0,hitT:-9,sprayCol:0xffffff});
@@ -1008,10 +1009,10 @@ function startCollapse(){const inside=!!S.strangerInterior;S.cin={t:0,len:inside
  if(document.pointerLockElement)document.exitPointerLock();for(const k in K)K[k]=false;M.l=M.r=false}
 function collapseTower(b){if(b.tower.visible===false)return;b.tbox.h=3.3;b.tower.visible=false;
  for(const m of b.tower.userData.extras)m.visible=false;
- for(const d of b.debris){const oldX=d.x;d.x=b.cx-(d.y-.25);d.y=.25+b.bw/2+(oldX-b.cx);
-  const dx=d.x-(b.cx-b.bh/2),dz=d.z-b.cz,l=Math.hypot(dx,dz)||1;
-  d.mesh.visible=true;d.mesh.position.set(d.x,d.y,d.z);d.mesh.rotation.set(R(-.08,.08),R(-.08,.08),Math.PI/2+R(-.08,.08));
-  d.vx=dx/l*R(2,8)+R(-1.5,1.5);d.vz=dz/l*R(2,8)+R(-1.5,1.5);d.vy=R(2,7);d.wx=R(-5,5);d.wy=R(-5,5);d.wz=R(-5,5);d.on=true}
+ for(const d of b.debris){d.y=.25+(d.y-.25)*.18+d.half;
+  const dx=d.x-b.cx,dz=d.z-b.cz,l=Math.hypot(dx,dz)||1;
+  d.mesh.visible=true;d.mesh.position.set(d.x,d.y,d.z);d.mesh.rotation.set(0,0,0);
+  d.vx=dx/l*R(2,8)+R(-1.5,1.5);d.vz=dz/l*R(2,8)+R(-1.5,1.5);d.vy=R(2,7);d.wx=d.wy=d.wz=0;d.on=true}
  collapseSites.push({x:b.cx,z:b.cz,b,phase:'waiting',timer:0,tape:null});alarmAt(b.cx,b.cz,85)}
 function startCollapseResponse(s){const b=s.b;
  const g=new THREE.Group(),people=[],lights=[],vehicles=[];
@@ -1060,6 +1061,7 @@ function finishCollapse(){const c=S.cin,b=strangerDestination;S.cin=null;$('cutb
  const x=P.car?P.car.x:P.x,z=P.car?P.car.z:P.z,dp=Math.hypot(x-b.cx,z-b.cz);
  if(dp<30)hurtPlayer(Math.round(200*(1-dp/30)),'dynamite');
  S.cash+=5000;toast('Building destroyed: +$5000')}
+function collapseDust(b,y,sp,life){const a=Math.random()*6.283,r=Math.sqrt(Math.random());emit(poolCollapse,b.cx+Math.cos(a)*r*b.bw/2,y,b.cz+Math.sin(a)*r*b.bd/2,Math.cos(a)*R(.4,1)*sp,R(.5,1)*sp*.45,Math.sin(a)*R(.4,1)*sp,life*R(.7,1.2),pick([0x8a857c,0x6f6b65,0xa39e94,0x57534e]))}
 function updateCinematic(dt){const c=S.cin;c.t+=dt;const b=strangerDestination,t=c.t,k=Math.min(1,t/c.len);
  if(c.inside){const p=P.y+1.65,sh=.02+.3*k*k,ya=c.yaw+Math.sin(t*.9)*1.3+(t>5?(t-5)*.4:0),pi=t>4?Math.min(.9,(t-4)*.4):Math.sin(t*1.3)*.15;
   camera.position.set(P.x+(Math.random()-.5)*sh,p+(Math.random()-.5)*sh,P.z+(Math.random()-.5)*sh);
@@ -1069,13 +1071,15 @@ function updateCinematic(dt){const c=S.cin;c.t+=dt;const b=strangerDestination,t
   if(c.booms<Math.floor(t*1.5)){c.booms++;sfx.crunch(1);sfx.boom(.6)}
   $('blackout').style.opacity=Math.max(0,Math.min(1,(t-(c.len-1.2))/1.2))}
  else{const bcx=-112+56*Math.round((b.cx+112)/56),bcz=-112+56*Math.round((b.cz+112)/56),bx=bcx+Math.sign(b.cx-bcx||1)*28,bz=bcz-b.side*28;
-  const fall=Math.min(1,Math.max(0,(t-.4)/2.4)),angle=Math.PI/2*fall*fall;
-  camera.position.set(bx+(Math.random()-.5)*.15*k,8+k*2,bz);camera.lookAt(b.cx-Math.sin(angle)*b.bh*.4,.25+Math.cos(angle)*b.bh*.4,b.cz);
-  if(!c.piecesStarted){b.tower.rotation.z=angle;b.tower.position.x=b.cx-Math.sin(angle)*b.bh/2;b.tower.position.y=.25+Math.cos(angle)*b.bh/2+Math.sin(angle)*b.bw/2;
-   if(fall>0)for(const m of b.tower.userData.extras)m.visible=false}
+  const fall=Math.min(1,Math.max(0,(t-.4)/2.4)),sink=Math.max(.03,1-fall*fall),jit=.35*fall*(1-fall*.6);
+  camera.position.set(bx+(Math.random()-.5)*.15*k,8+k*2,bz);camera.lookAt(b.cx,.25+b.bh*.35*sink,b.cz);
+  if(!c.piecesStarted){b.tower.scale.y=sink;b.tower.position.set(b.cx+R(-jit,jit),.25+b.bh*sink/2,b.cz+R(-jit,jit));
+   if(fall>0){for(const m of b.tower.userData.extras)m.visible=false;S.shake=Math.max(S.shake,.25*fall);
+    for(let i=0;i<Math.ceil(30+90*fall);i++)collapseDust(b,R(0,Math.min(b.bh*sink,14)),R(2,7),R(4,7))}}
   if(!c.piecesStarted&&fall>=1){c.piecesStarted=true;collapseTower(b);sfx.boom(1);S.shake=Math.min(1,S.shake+.65);
+   for(let i=0;i<1400;i++)collapseDust(b,R(0,6),R(6,16),R(5,9));
    for(let i=0;i<110;i++)emit(poolFire,b.cx+R(-b.bw/2,b.bw/2),R(0,Math.min(12,b.bh)),b.cz+R(-b.bd/2,b.bd/2),R(-9,9),R(2,12),R(-9,9),R(.7,1.5),pick([0xff5a00,0xffaa22,0xffdd55]))}
-  if(c.piecesStarted){for(let i=0;i<10;i++){emit(poolBSmoke,b.cx+R(-b.bw/2-5,b.bw/2+5),R(0,8),b.cz+R(-b.bd/2-5,b.bd/2+5),R(-2,2),R(.5,3),R(-2,2),R(2,4));emit(poolRubble,b.cx+R(-b.bw/2,b.bw/2),R(0,8),b.cz+R(-b.bd/2,b.bd/2),R(-5,5),R(1,5),R(-5,5),R(1,2),pick([0x888888,0x777777,0x9a948a]))}}
+  if(c.piecesStarted){for(let i=0;i<40;i++)collapseDust(b,R(0,10),R(2,6),R(5,9));for(let i=0;i<10;i++){emit(poolRubble,b.cx+R(-b.bw/2,b.bw/2),R(0,8),b.cz+R(-b.bd/2,b.bd/2),R(-5,5),R(1,5),R(-5,5),R(1,2),pick([0x888888,0x777777,0x9a948a]))}}
   if(c.piecesStarted&&Math.random()<.3){sfx.crunch(1);S.hitstop=0}}
  if(!c.piecesStarted&&c.inside&&t>=.8){c.piecesStarted=true;collapseTower(b)}
  updateFx(dt);if(t>=c.len)finishCollapse()}
