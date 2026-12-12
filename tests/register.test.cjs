@@ -17,7 +17,7 @@ function game() {
   const ctx = { Math, P: { x: 0, y: 0, z: 0, face: 0, wep: 0 }, S: { shake: 0 },
     WEP: [{ range: 1.9, dmg: 12 }, { range: 2.4, dmg: 32 }], stores: [store], humans: [],
     lampData: [], hydData: [], wins: [], groundAt: () => 0, clearLine: () => true,
-    RI: a => a, toast() {}, civilianWitnesses: (...a) => reports.push(a),
+    RI: a => a, toast() {}, addHeat() {}, civilianWitnesses: (...a) => reports.push(a),
     dropCash: (...a) => drops.push(a), sfx: { thud() {} }, cams: [] };
   vm.createContext(ctx);
   vm.runInContext(section('function punchRegister(', 'function nearestCar(') +
