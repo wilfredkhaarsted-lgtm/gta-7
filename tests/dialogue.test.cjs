@@ -41,7 +41,7 @@ function setup() {
     }
   };
   const ctx = {
-    emit() {}, poolFire: {}, poolBSmoke: {}, poolRubble: {}, updateFx() {}, sfx: { boom() {}, crunch() {} }, R: () => 0, pick: a => a[0], stars: () => 0, radioTick() {},
+    emit() {}, poolFire: {}, poolBSmoke: {}, poolCollapse: {}, poolRubble: {}, updateFx() {}, sfx: { boom() {}, crunch() {} }, R: () => 0, pick: a => a[0], stars: () => 0, radioTick() {},
     THREE: { Group, MeshStandardMaterial: class {}, MeshBasicMaterial: class {} },
     scene: { add() {}, remove() {} }, BX: () => ({}), MT: () => ({}), wheelGeo: {},
     mk(_geometry, _material, _x, _y, _z, parent) { const mesh = { visible: true, position: { set() {} } }; parent.add(mesh); return mesh; },
@@ -55,7 +55,7 @@ function setup() {
     K: {},
     boxes: [],
     stranger: { x: 14, y: 0, z: 21.6 },
-    strangerDestination: { x: 100, z: -130, cx: 100, cz: -130, bw: 16, bd: 16, bh: 48, side: 1, tbox: {}, tower: { visible: true, position: {}, rotation: {}, userData: { extras: [] } }, debris: [], entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
+    strangerDestination: { x: 100, z: -130, cx: 100, cz: -130, bw: 16, bd: 16, bh: 48, side: 1, tbox: {}, tower: { visible: true, position: { set() {} }, rotation: {}, scale: {}, userData: { extras: [] } }, debris: [], entry: { x: 500, z: 7 }, exit: { x: 500, z: 8.5 },
       door: { x: 500, z: -8, open: false, pivot: { rotation: {} }, box: {} },
       site: { x: 500, z: -13 }, bundle: { visible: false } },
     destinationMarker: { visible: false, position: { set() {} } },
@@ -236,7 +236,7 @@ test('the tower falls fully before breaking into debris', () => {
   g.api.startCollapse();
   g.api.updateCinematic(2.79);
   assert.equal(g.strangerDestination.tower.visible, true);
-  assert.ok(g.strangerDestination.tower.rotation.z > 0);
+  assert.ok(g.strangerDestination.tower.scale.y < 1);
   assert.equal(piece.mesh.visible, false);
   g.api.updateCinematic(.02);
   assert.equal(g.strangerDestination.tower.visible, false);
