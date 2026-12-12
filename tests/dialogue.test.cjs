@@ -257,7 +257,7 @@ test('emergency services arrive after ten seconds and close the site only after 
   assert.equal(g.streetScenes.length, 0);
   g.api.updateCollapseResponse(.11);
   assert.equal(g.dispatched.n, 3);
-  assert.equal(g.collapseSites[0].vehicles.length, 3);
+  assert.equal(g.collapseSites[0].vehicles.length, 2);
   assert.equal(g.streetScenes.length, 0);
   assert.ok(g.collapseSites[0].people.every(person => !person.visible));
   g.api.updateCollapseResponse(3.9);

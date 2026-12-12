@@ -1080,13 +1080,11 @@ function startCollapseResponse(s){const b=s.b;
   for(const sx of[-1,1])for(const sz of[-1.55,1.55])mk(wheelGeo,tire,sx*1.28,.4,sz,v);
   const lamp=mk(BX(.9,.2,.3),kind==='ambulance'?lampRed:lampBlue,0,2.55,-.2,v);lights.push(lamp)}
  responderVehicle(b.cx+b.bw/2+7,b.cz,fireMat,'fire');
- responderVehicle(b.cx-b.bw/2-7,b.cz+2,whiteMat,'ambulance');
  responderVehicle(b.cx+b.bw/2+7,b.cz-7,MT(0x1e2d45),'police');
  scene.add(g);
  for(const [x,z,shirt,pants,hat] of [
   [b.cx+b.bw/2+3,b.cz+3,0xe85a24,0x26313b,'cap'],
   [b.cx+b.bw/2+2,b.cz-3,0xe85a24,0x26313b,'cap'],
-  [b.cx-b.bw/2-5,b.cz+5,0xf2f2ed,0x245d83,'cap'],
   [b.cx+b.bw/2+3,b.cz-7,0x1f3d8a,0x13213f,'cap']]){
   const h=makeHuman({shirt,pants,hat,hatc:0xe8c744});scene.add(h.g);h.g.position.set(x,groundAt(x,z),z);h.g.rotation.y=Math.atan2(b.cx-x,b.cz-z);h.g.visible=false;pose(h,0,0,'up');people.push(h.g)}
  Object.assign(s,{g,people,lights,vehicles,phase:'arriving',timer:0});dispatch(b.cx,b.cz,3)}
