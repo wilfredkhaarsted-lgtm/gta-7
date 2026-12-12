@@ -955,7 +955,7 @@ const ammu=()=>stores.find(s=>s.type==='ammu');
 function nearAmmu(){const s=ammu();return s&&!P.car&&Math.hypot(P.x-s.px,P.z-s.pz)<2.4}
 function nearEvidence(){const e=station.evidence;return !P.car&&!e.taken&&Math.hypot(P.x-e.x,P.z-e.z)<1.8&&clearLine(P.x,P.z,e.x,e.z,1.2)}
 function nearStranger(){return !P.car&&Math.hypot(P.x-stranger.x,P.z-stranger.z)<2.8&&Math.abs(P.y-stranger.y)<1.5}
-function playStrangerVoice(index){const voice=$('strangerVoice');voice.pause();voice.src='assets/stranger-'+(index+1)+'.mp3';voice.volume=settings.volume;voice.currentTime=0;voice.play().catch(()=>toast('Voice audio could not be played'))}
+function playStrangerVoice(index){const voice=$('strangerVoice');voice.pause();voice.src=(typeof location!=='undefined'&&/^https?:$/.test(location.protocol)?'':'https://wilfredkhaarsted-lgtm.github.io/gta-7/')+'assets/stranger-'+(index+1)+'.mp3';voice.volume=settings.volume;voice.currentTime=0;voice.play().catch(()=>toast('Voice audio could not be played'))}
 function setStrangerChoices(choices){const root=$('dialogue-choices');root.replaceChildren();choices.forEach((choice,index)=>{const button=document.createElement('button');button.textContent=(index+1)+'. '+choice.label;button.addEventListener('click',choice.run);root.appendChild(button)})}
 function openStrangerDialogue(){if(S.state!=='play'||!nearStranger())return;S.state='dialogue';P.aim=false;$('dialogue-text').textContent='The man turns to you and begins speaking.';$('dialogue').style.display='flex';
  $('dialogue-hint').textContent='Choose a reply with the mouse or press 1 / 2. Press Esc to leave.';
@@ -1453,6 +1453,7 @@ function lockFailed(){if(!S.noLock)toast('Mouse capture unavailable — allow it
 function reLock(){try{const p=$('gl').requestPointerLock();if(p&&p.catch)p.catch(lockFailed)}catch(e){lockFailed()}}
 function startPlay(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').style.display='none';S.state='play';reLock()}
 $('startbtn').addEventListener('click',startPlay);
+for(const type of['pointerdown','keydown'])addEventListener(type,()=>{if(!AC&&S.state!=='menu')initAudio();if(AC&&AC.state==='suspended')AC.resume()},{capture:true});
 $('settingsbtn').addEventListener('click',()=>{const p=$('settingspanel');p.style.display=p.style.display==='block'?'none':'block';$('controlspanel').style.display='none'});
 $('controlsbtn').addEventListener('click',()=>{const p=$('controlspanel');p.style.display=p.style.display==='block'?'none':'block';$('settingspanel').style.display='none'});
 $('volume').addEventListener('input',e=>{settings.volume=Number(e.target.value)/100;if(master)master.gain.value=settings.volume});
