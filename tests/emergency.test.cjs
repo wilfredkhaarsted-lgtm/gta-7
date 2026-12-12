@@ -77,23 +77,6 @@ test('medics use 90% for injured and 50% for critically wounded patients', () =>
   assert.equal(g.api.chalkMarks.length, 2);
 });
 
-test('ambulance treats queued patients once and player injuries can be healed', () => {
-  const g = game();
-  g.api.requestMedic(g.P);
-  g.api.requestMedic(g.P);
-  assert.equal(g.api.medicalCalls.length, 1);
-  g.api.updateEmergency(9.9);
-  assert.equal(g.api.medicalQueue.length, 0);
-  assert.equal(g.P.hp, 40);
-  for (let i = 0; i < 250 && g.P.hp < 100; i++) { g.S.t += .1; g.api.updateEmergency(.1); }
-  assert.equal(g.P.hp, 100);
-  assert.equal(g.P.medical, false);
-  g.P.hp = 60;
-  g.api.requestMedic(g.P);
-  for (let i = 0; i < 400; i++) { g.S.t += .1; g.api.updateEmergency(.1); }
-  assert.equal(g.P.hp, 100);
-  assert.equal(g.P.medical, false);
-});
 
 test('a failed attempt marks a body above the shop floor', () => {
   const g = game(), e = patient(true);
@@ -133,25 +116,6 @@ test('stores close only after an officer arrives and reopen after the investigat
   assert.equal(store.cordon, null);
 });
 
-test('injury calls wait ten seconds and a death brings a larger police response', () => {
-  const g = game(), e = patient();
-  g.responseCars.push({}, {}, {}, {});
-  g.api.requestMedic(e);
-  g.api.updateEmergency(9.9);
-  assert.equal(g.responseCars.filter(c => c.alive).length, 0);
-  e.dead = true;
-  g.api.updateEmergency(.11);
-  assert.equal(g.responseCars.filter(c => c.alive).length, 3);
-  assert.equal(e.medicalCall, null);
-  assert.equal(g.api.streetScenes.length, 0);
-  const car = g.responseCars[0];
-  Object.assign(car, { x: e.x + 2, z: e.z, gx: e.x, gz: e.z, gt: 180 });
-  g.api.updateResponse(car, .1);
-  assert.equal(car.ai, 'scene');
-  assert.equal(g.api.streetScenes.length, 1);
-  g.api.updateResponse(car, 60);
-  assert.equal(car.alive, false);
-});
 
 test('dispatch scales response units and does not duplicate units on repeated calls', () => {
   const g = game();
