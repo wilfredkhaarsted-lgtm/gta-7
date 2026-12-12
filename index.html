@@ -116,10 +116,15 @@ function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.style.opacity=1;c
 // ---------- renderer / scene ----------
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1020);scene.fog=new THREE.FogExp2(0x0b1020,0.0085);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,700);
 const skyLight=new THREE.HemisphereLight(0x7080b0,0x2a2a38,1.5);scene.add(skyLight);
-const moon=new THREE.DirectionalLight(0x8fa0d0,1.0),sun=new THREE.DirectionalLight(0xffe6bc,1.5);scene.add(moon,sun);
+const moon=new THREE.DirectionalLight(0x8fa0d0,1.0),sun=new THREE.DirectionalLight(0xffe6bc,1.5);scene.add(moon,sun,sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.6;
+Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:10,far:320});
+function enableShadows(root){root.traverse(o=>{if(o.isMesh&&o.material&&!o.material.isMeshBasicMaterial&&!o.material.transparent&&o.geometry.type!=='PlaneGeometry'){o.castShadow=true;o.receiveShadow=true}else if(o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.material&&o.material.isMeshStandardMaterial&&!o.material.transparent)o.receiveShadow=true})}
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(12,16,12),new THREE.MeshBasicMaterial({color:0xffe29b,fog:false}));
 const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(9,16,12),new THREE.MeshBasicMaterial({color:0xd9e5ff,fog:false}));
 scene.add(sunDisc,moonDisc);
@@ -150,8 +155,10 @@ function updateWeather(dt){
  rainGeometry.attributes.position.needsUpdate=true}
 function updateDayCycle(time){const cycle=dayCycle(time),x=cycle.x,y=cycle.y,d=cycle.day;
  skyTint.lerpColors(nightSky,daySky,d).lerp(weatherSky,weather.cover*.62);scene.background.copy(skyTint);scene.fog.color.copy(scene.background);scene.fog.density=.0085*(1+weather.cover*.4);
- skyLight.intensity=(1.5+d*.45)*(1-weather.cover*.22);sun.intensity=1.7*d*(1-weather.cover*.5);moon.intensity=1*(1-d)*(1-weather.cover*.2);
- sun.position.set(x*120,y*120,35);moon.position.set(-x*120,-y*120,-35);
+ skyLight.intensity=(1.5+d*1.5)*(1-weather.cover*.22);skyLight.groundColor.setRGB(.16+d*.2,.16+d*.2,.2+d*.18);sun.intensity=1.7*d*(1-weather.cover*.5);moon.intensity=1*(1-d)*(1-weather.cover*.2);
+ const fx=Math.round((P.car?P.car.x:P.x)/4)*4,fz=Math.round((P.car?P.car.z:P.z)/4)*4;
+ sun.target.position.set(fx,0,fz);sun.position.set(fx+x*80,Math.max(y,.05)*120+45,fz+35);moon.position.set(-x*120,-y*120,-35);
+ sun.castShadow=y>.12&&weather.cover<.7;
  sunDisc.position.set(camera.position.x+x*400,camera.position.y+y*400,camera.position.z+100);
  moonDisc.position.set(camera.position.x-x*400,camera.position.y-y*400,camera.position.z-100);
  sunDisc.visible=y>0;moonDisc.visible=y<0}
@@ -205,9 +212,15 @@ function updatePlane(time){const a=time*.035;airplane.position.set(Math.cos(a)*1
 updatePlane(0);
 const litCols=['#ffe9a8','#ffd479','#fff4d0','#bfe3ff','#ffc58a'];
 function winMat(col){const cols=8,rows=9,lit=[];for(let i=0;i<cols*rows;i++)lit.push(Math.random()<.42?pick(litCols):null);
- const a=canvasTex(256,288,(c)=>{c.fillStyle=col;c.fillRect(0,0,256,288);for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const l=lit[r*cols+q];c.fillStyle=l||'#121826';c.fillRect(q*32+6,r*32+6,20,22);c.fillStyle='#0006';c.fillRect(q*32+6,r*32+16,20,2)}},true);
- const e=canvasTex(256,288,(c)=>{c.fillStyle='#000';c.fillRect(0,0,256,288);for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const l=lit[r*cols+q];if(l){c.fillStyle=l;c.fillRect(q*32+6,r*32+6,20,22)}}},true);
- return new THREE.MeshStandardMaterial({map:a,emissiveMap:e,emissive:0xffffff,emissiveIntensity:1.0,roughness:.85})}
+ const a=canvasTex(512,576,(c)=>{const g0=c.createLinearGradient(0,0,0,576);g0.addColorStop(0,col);g0.addColorStop(1,'#000');c.fillStyle=col;c.fillRect(0,0,512,576);
+  for(let i=0;i<900;i++){c.fillStyle=`rgba(${RI(0,255)},${RI(0,255)},${RI(0,255)},.035)`;c.fillRect(R(0,512),R(0,576),R(1,5),R(1,5))}
+  for(let r=0;r<rows;r++){c.fillStyle='rgba(255,255,255,.10)';c.fillRect(0,r*64,512,3);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(0,r*64+3,512,5);
+   for(let q=0;q<cols;q++){const l=lit[r*cols+q],x=q*64+12,y=r*64+12,w=40,h=44;c.fillStyle='#10151f';c.fillRect(x-3,y-3,w+6,h+6);
+    const g=c.createLinearGradient(x,y,x+w,y+h);if(l){g.addColorStop(0,l);g.addColorStop(1,'#a8844a')}else{g.addColorStop(0,'#3d5878');g.addColorStop(.5,'#15202e');g.addColorStop(1,'#0a0f18')}
+    c.fillStyle=g;c.fillRect(x,y,w,h);c.fillStyle='#0b0f16';c.fillRect(x+w/2-1,y,2,h);c.fillRect(x,y+h*.55,w,2);if(!l){c.fillStyle='rgba(190,215,255,.18)';c.beginPath();c.moveTo(x,y);c.lineTo(x+w*.55,y);c.lineTo(x,y+h*.6);c.fill()}
+    c.fillStyle='rgba(255,255,255,.22)';c.fillRect(x-4,y+h+3,w+8,3)}}},true);
+ const e=canvasTex(512,576,(c)=>{c.fillStyle='#000';c.fillRect(0,0,512,576);for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const l=lit[r*cols+q];if(l){c.fillStyle=l;c.fillRect(q*64+12,r*64+12,40,44)}}},true);
+ return new THREE.MeshStandardMaterial({map:a,emissiveMap:e,emissive:0xffffff,emissiveIntensity:1.0,roughness:.7,metalness:.12})}
 const bMats=['#3a4152','#4a4038','#2f3b4a','#50505c','#42483a','#5a4a4a'].map(winMat);
 function signTex(txt,bg,fg){return canvasTex(512,64,(c)=>{c.fillStyle=bg;c.fillRect(0,0,512,64);c.strokeStyle=fg;c.lineWidth=4;c.strokeRect(4,4,504,56);c.fillStyle=fg;c.font='bold 40px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,256,34)})}
 const prodTex=(kind)=>canvasTex(256,128,(c)=>{c.fillStyle='#3b3b44';c.fillRect(0,0,256,128);for(let r=0;r<4;r++){c.fillStyle='#1b1b20';c.fillRect(0,r*32+28,256,4);for(let q=0;q<16;q++){c.fillStyle=kind==='gun'?pick(['#222','#333','#555','#6a4a2a']):pick(['#e33','#3a3','#fc3','#39f','#f7a','#fff']);c.fillRect(q*16+2,r*32+4+(kind==='gun'?8:0),12,kind==='gun'?14:24)}}});
@@ -366,9 +379,9 @@ function carStep(c,dt){const dead=c.hp<=0;
  if(c.hp<=0&&c.kind==='cop'&&c!==P.car&&!c.burning){c.dead=c.dead||0;c.dead+=dt;if(c.dead>4)removeCop(c)}}
 
 // ---------- city ----------
-(function buildGround(){const tex=canvasTex(2048,2048,(c)=>{c.fillStyle='#1c1d22';c.fillRect(0,0,2048,2048);c.setTransform(5.12,0,0,5.12,1024,1024);
+(function buildGround(){const tex=canvasTex(2048,2048,(c)=>{c.fillStyle='#3a3b42';c.fillRect(0,0,2048,2048);c.setTransform(5.12,0,0,5.12,1024,1024);
  for(let i=0;i<4000;i++){c.fillStyle=`rgba(${RI(0,255)},${RI(0,255)},${RI(0,255)},.03)`;c.fillRect(R(-200,200),R(-200,200),R(.3,2),R(.3,2))}
- c.fillStyle='#cfae2e';for(const r of ROADS){for(let a=-150;a<150;a+=6){c.fillRect(a,r-.15,3,.3);c.fillRect(r-.15,a,.3,3)}}
+ c.fillStyle='#d9b92e';const inX=a=>ROADS.some(q=>Math.abs(a-q)<11);for(const r of ROADS){for(let a=-150;a<150;a+=1){if(inX(a))continue;for(const o of[-.35,.35]){c.fillRect(a,r+o-.1,1.02,.2);c.fillRect(r+o-.1,a,.2,1.02)}}}
  c.fillStyle='#d8d8d8';for(const rx of ROADS)for(const rz of ROADS)for(const s of [-1,1]){for(let k=-6.5;k<=6.5;k+=1.4){c.fillRect(rx+s*11-1.5,rz+k-.3,3,.6);c.fillRect(rx+k-.3,rz+s*11-1.5,.6,3)}}
  c.fillStyle='#e8e8e8';for(const r of ROADS){c.fillRect(-150,r-7.8,300,.15);c.fillRect(-150,r+7.65,300,.15);c.fillRect(r-7.8,-150,.15,300);c.fillRect(r+7.65,-150,.15,300)}});
  const m=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));m.rotation.x=-Math.PI/2;scene.add(m)})();
@@ -1445,6 +1458,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=Math.max(0,(now-l
  if(S.cut!=null){S.cut+=elapsed;if(S.cut>=CUT_LEN)endStrangerCutscene()}
  if(S.state==='cin'){try{updateCinematic(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}S.cin&&(S.cin.t=S.cin.len)}}else if(S.hitstop>0)S.hitstop-=dt;else if(S.state==='play'||S.state==='dead'){try{step(dt)}catch(err){if(!S.err){S.err=1;console.error(err)}}}
  updateTowerDebris(dt);updateCollapseResponse(dt);
+ if(!frame.sh||now-frame.sh>2500){frame.sh=now;enableShadows(scene)}
  updateSignals();updateCamera(dt);updateWeather(elapsed);updateDayCycle(dayClock);updateHud();drawRadar();try{audioFrame()}catch(err){}
  renderer.render(scene,camera)}
 
