@@ -25,17 +25,17 @@ test('plane keeps moving around the city during day and night', () => {
   assert.notEqual(plane.position.z, first.z);
 });
 
-test('M opens a square city map, clears input and closes without losing play state', () => {
+test('M opens the city map, clears input and closes without losing play state', () => {
   const draws = [], noop = () => {}, context2d = {
     fillRect(...args) { draws.push({ args, color: this.fillStyle }); }, beginPath: noop, arc: noop, fill: noop,
   };
-  const canvas = { width: 600, height: 600, getContext: () => context2d };
+  const canvas = { width: 900, height: 576, getContext: () => context2d };
   const overlay = { style: {} }, doc = { pointerLockElement: {}, exitPointerLock() { this.pointerLockElement = null; } };
   let handler, lock = 0;
   const ctx = { Math, document: doc, $: id => id === 'mapcanvas' ? canvas : overlay,
     S: { state: 'play', noLock: false }, P: { x: 1, z: 2, aim: true, dead: false },
     K: { KeyW: true }, M: { l: true, r: true, lc: true }, ROADS: [-140, -84, -28, 28, 84, 140],
-    boxes: [], atms: [], stores: [{ x: 0, z: 0, type: 'mart' }], station: { x: 10, z: 10 },
+    storeCol: () => '#3be06a', boxes: [], atms: [], stores: [{ x: 0, z: 0, type: 'mart' }], station: { x: 10, z: 10 },
     reLock() { lock++; }, addEventListener(name, fn) { if (name === 'keydown') handler = fn; } };
   vm.createContext(ctx);
   vm.runInContext(section('function drawCityMap()', "$('mapclose').addEventListener") +
